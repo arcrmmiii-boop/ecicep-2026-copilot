@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECICEP 2026 · Copiloto CESFAM + Gemini</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- STICKY HEADER -->
+  <header class="topbar no-print">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-badge">EC</div>
+        <div>
+          <h1 class="brand-title">ECICEP 2026 · CESFAM</h1>
+          <p class="brand-sub">Consulta 15 min · Plan IA Gemini · Pegado directo</p>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="btn-score" type="button" class="btn-outline btn-xs mono" title="Ver auditoría 19/19">
+          <span id="score-badge">0/19 (0%)</span>
+        </button>
+        <button id="btn-open-tab" type="button" class="btn-outline btn-xs" title="Abrir en pestaña completa para vista amplia o impresión">↗ Pestaña</button>
+      </div>
+    </div>
+
+    <div class="toolbar-strip">
+      <div class="timer-box">
+        <div class="timer-text">
+          <span id="timer-display" class="timer-clock mono">00:00 / 15:00</span>
+          <span id="timer-phase" class="timer-phase">Fase 1: Encuadre</span>
+        </div>
+        <button id="btn-timer-toggle" type="button" class="btn-primary btn-xs">Iniciar</button>
+        <button id="btn-timer-reset" type="button" class="btn-xs" title="Reiniciar cronómetro">↺</button>
+      </div>
+
+      <div class="btn-group">
+        <button id="btn-demo" type="button" class="btn-xs">Demo</button>
+        <button id="btn-clear" type="button" class="btn-outline btn-xs">Nuevo</button>
+        <button id="btn-config" type="button" class="btn-outline btn-xs">
+          <span id="gemini-dot" class="dot dot-warn"></span>
+          <span id="gemini-status">Local</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div id="score-progress-bar" class="progress-fill"></div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Secciones principales">
+      <button type="button" data-tab="ficha" class="nav-tab active">1. Ficha</button>
+      <button type="button" data-tab="ia" class="nav-tab">2. Plan IA</button>
+      <button type="button" data-tab="doc" class="nav-tab">3. Documento</button>
+      <button type="button" data-tab="audit" class="nav-tab">4. 19/19</button>
+    </nav>
+  </header>
+
+  <main class="shell">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: FICHA CLÍNICA (MODELO OFICIAL REGISTRO ATENCION APS CESFAM)  -->
+    <!-- =================================================================== -->
+    <section id="pane-ficha" class="tab-pane no-print">
+
+      <!-- BLOCK 1: ENCABEZADO & SIGNOS VITALES -->
+      <details id="sec-sv" class="card" open>
+        <summary>
+          <span>1. Encabezado ECICEP y Signos Vitales</span>
+          <span id="badge-s1" class="badge mono">0/3</span>
+        </summary>
+        <div class="section-body">
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-fecha-ingreso" class="field-label">Fecha ingreso ECICEP</label>
+              <input id="f-fecha-ingreso" type="date" class="mono" />
+            </div>
+            <div class="field">
+              <label for="f-rcv" class="field-label">RCV</label>
+              <select id="f-rcv">
+                <option value="ALTO">ALTO</option>
+                <option value="MODERADO">MODERADO</option>
+                <option value="BAJO">BAJO</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="pt-age" class="field-label">Edad (años)</label>
+              <input id="pt-age" type="number" min="1" max="120" placeholder="61" class="mono" />
+            </div>
+            <div class="field">
+              <label for="pt-sex" class="field-label">Sexo</label>
+              <select id="pt-sex">
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label"><span class="code-tag">[C4]</span> Categoría ECICEP</label>
+            <div class="seg-3" id="g-level-group">
+              <button type="button" data-g="G1" class="seg-btn">G1 Leve</button>
+              <button type="button" data-g="G2" class="seg-btn active">G2 Moderada</button>
+              <button type="button" data-g="G3" class="seg-btn">G3 Severa</button>
+            </div>
+          </div>
+
+          <div class="subbox">
+            <label class="check-row">
+              <input id="c1-check" type="checkbox" checked />
+              <span><span class="code-tag">[C1]</span> Se informa estrategia ECICEP y modalidad</span>
+            </label>
+            <input id="c1-text" type="text" value="SE INFORMA AL USUARIO SOBRE LOS OBJETIVOS Y FUNCIONAMIENTO DE LA ESTRATEGIA DE CUIDADO INTEGRAL CENTRADA EN LA PERSONA, ASÍ COMO LA MODALIDAD DE ATENCIÓN Y SEGUIMIENTO ACORDADA CON EL EQUIPO DE SECTOR." />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="row-between">
+            <span class="field-label"><span class="code-tag">[C11]</span> Signos Vitales (RAS)</span>
+            <label class="check-row">
+              <input id="c11-ras-check" type="checkbox" checked />
+              <span class="field-sublabel">Ingresados en RAS</span>
+            </label>
+          </div>
+          <div class="grid-4">
+            <div class="field"><label for="sv-ps" class="field-sublabel">PS</label><input id="sv-ps" type="number" placeholder="112" class="mono" /></div>
+            <div class="field"><label for="sv-pd" class="field-sublabel">PD</label><input id="sv-pd" type="number" placeholder="65" class="mono" /></div>
+            <div class="field"><label for="sv-cc" class="field-sublabel">C.Cint</label><input id="sv-cc" type="number" placeholder="100" class="mono" /></div>
+            <div class="field"><label for="sv-pulso" class="field-sublabel">Pulso/FC</label><input id="sv-pulso" type="number" placeholder="72" class="mono" /></div>
+            <div class="field"><label for="sv-peso" class="field-sublabel">Peso kg</label><input id="sv-peso" type="number" step="0.1" placeholder="71" class="mono" /></div>
+            <div class="field"><label for="sv-talla" class="field-sublabel">Talla cm</label><input id="sv-talla" type="number" placeholder="148" class="mono" /></div>
+            <div class="field"><label for="sv-sat" class="field-sublabel">SatO2 %</label><input id="sv-sat" type="number" placeholder="98" class="mono" /></div>
+            <div class="field"><label for="sv-hgt" class="field-sublabel">HGT</label><input id="sv-hgt" type="number" placeholder="118" class="mono" /></div>
+          </div>
+          <div id="vitals-summary" class="info-bar hidden"></div>
+        </div>
+      </details>
+
+      <!-- BLOCK 2: ANAMNESIS INTEGRAL -->
+      <details id="sec-anam" class="card" open>
+        <summary>
+          <span>2. Anamnesis, Fármacos, SIFE y Hábitos</span>
+          <span id="badge-s2" class="badge mono">0/10</span>
+        </summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="c2-motivo" class="field-label"><span class="code-tag">[C2]</span> Motivo principal de atención</label>
+            <div id="motivo-chips" class="chips"></div>
+            <input id="c2-motivo" type="text" placeholder="Ej.: ACUDE A CONTROL INTEGRAL ECICEP Y REVISIÓN DE EXÁMENES." />
+          </div>
+
+          <div class="field">
+            <label for="c3-necesidad" class="field-label"><span class="code-tag">[C3]</span> Principal preocupación / necesidad expresada</label>
+            <input id="c3-necesidad" type="text" placeholder="Ej.: MANTENER SU DM CONTROLADA Y ORDENAR SU ALIMENTACIÓN." />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="row-between">
+            <span class="field-label"><span class="code-tag">[C5]</span> Antecedentes clínicos actualizados</span>
+            <button id="btn-fill-ant-neg" type="button" class="btn-link">Completar negativos</button>
+          </div>
+          <div id="cond-chips" class="chips"></div>
+          <div class="field"><label for="c5-morbidos" class="field-sublabel">Mórbidos</label><input id="c5-morbidos" type="text" placeholder="DM2, HTA, TRASTORNO ADAPTATIVO..." /></div>
+          <div class="grid-2">
+            <div class="field"><label for="c5-sm" class="field-sublabel">Salud mental</label><input id="c5-sm" type="text" placeholder="Sin antecedentes / Tto actual" /></div>
+            <div class="field"><label for="c5-fam" class="field-sublabel">Familiares</label><input id="c5-fam" type="text" placeholder="Madre DM2, sin ERC fam." /></div>
+          </div>
+          <div class="field"><label for="c5-qx" class="field-sublabel">Quirúrgicos / Hospitalizaciones</label><input id="c5-qx" type="text" placeholder="NIEGA CIRUGÍAS PREVIAS. SIN HOSP. ÚLTIMO AÑO." /></div>
+          <div class="grid-2">
+            <div class="field"><label for="c5-alergias" class="field-sublabel">Alergias y RAM</label><input id="c5-alergias" type="text" value="NIEGA ALERGIAS CONOCIDAS Y RAM." /></div>
+            <div class="field"><label for="c5-inm" class="field-sublabel">Inmunizaciones</label><input id="c5-inm" type="text" value="INFLUENZA AL DÍA" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="c5-analf" class="field-sublabel">Analfabetismo</label>
+              <select id="c5-analf"><option value="NO">NO</option><option value="SÍ">SÍ</option></select>
+            </div>
+            <div class="field">
+              <label for="f-actividad" class="field-sublabel">Actividades RAS</label>
+              <input id="f-actividad" type="text" value="CONTROL INTEGRAL · PLAN DE CUIDADO · CONSEJERÍAS" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-sintomas" class="field-sublabel">Interrogatorio dirigido (revisión por sistemas)</label>
+            <input id="f-sintomas" type="text" value="EN BUENAS CONDICIONES GENERALES (BEG). NO REFIERE MAREOS, PALPITACIONES, FOTOPSIAS, DPN, ORTOPNEA NI EDEMA DE EEII." />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="field">
+            <label for="c6-meds" class="field-label"><span class="code-tag">[C6]</span> Tratamiento farmacológico vigente (que trae el paciente)</label>
+            <div id="med-chips" class="chips"></div>
+            <textarea id="c6-meds" rows="3" class="mono" placeholder="Ej.: METFORMINA 1000 MG CM XR 1 UD C/24H PREALMUERZO..."></textarea>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="c6-stock" class="field-sublabel">Stock en casa</label>
+              <select id="c6-stock">
+                <option value="">Elegir...</option>
+                <option value="SÍ, STOCK COMPLETO AL DÍA">Sí, completo</option>
+                <option value="PARCIAL (FALTAN FÁRMACOS)">Parcial</option>
+                <option value="NO, SIN STOCK EN DOMICILIO">Sin stock</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="c6-olvidos" class="field-sublabel">Olvidos/sem</label>
+              <select id="c6-olvidos">
+                <option value="">Elegir...</option>
+                <option value="0 DÍAS/SEMANA (BUENA ADHERENCIA)">0 días (óptima)</option>
+                <option value="1-2 DÍAS/SEMANA (OLVIDOS OCASIONALES)">1–2 días/sem</option>
+                <option value="3 O MÁS DÍAS/SEMANA (BAJA ADHERENCIA)">≥3 días/sem</option>
+                <option value="SUSPENDE POR RAM / INTOLERANCIA">Suspende RAM</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="c6-estrategia" class="field-sublabel">Estrategia</label>
+              <select id="c6-estrategia">
+                <option value="">Elegir...</option>
+                <option value="USA PASTILLERO SEMANAL">Pastillero</option>
+                <option value="USA ALARMA EN CELULAR">Alarma celular</option>
+                <option value="ASOCIADO A COMIDAS Y APOYO FAMILIAR">Comidas/Familia</option>
+                <option value="NINGUNA ESTRATEGIA ACTUALMENTE">Ninguna</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="c6-fito" class="field-sublabel">Terapias complementarias / fitoterapia (explícito)</label>
+            <div id="fito-chips" class="chips"></div>
+            <input id="c6-fito" type="text" placeholder="Ej.: NO UTILIZA TERAPIAS COMPLEMENTARIAS NI FITOTERAPIA." />
+          </div>
+
+          <hr class="divider" />
+
+          <span class="field-label"><span class="code-tag">[C7]</span> Vivencia de enfermedad (SIFE)</span>
+          <div class="grid-2">
+            <input id="c7-s" type="text" placeholder="Sentimientos (preocupación)" />
+            <input id="c7-i" type="text" placeholder="Ideas (qué lo causa)" />
+            <input id="c7-f" type="text" placeholder="Función (impacto diario)" />
+            <input id="c7-e" type="text" placeholder="Expectativas (qué espera)" />
+          </div>
+
+          <div class="field">
+            <label for="c8-fam" class="field-label"><span class="code-tag">[C8]</span> Esfera familiar y red de apoyo</label>
+            <textarea id="c8-fam" rows="2" placeholder="Con quién vive y quién apoya en cuidados/crisis..."></textarea>
+          </div>
+          <div class="field">
+            <label for="c9-soc" class="field-label"><span class="code-tag">[C9]</span> Esfera social, DSS y participación social</label>
+            <textarea id="c9-soc" rows="2" placeholder="Trabajo/ingresos, vivienda, acceso a controles, participación social..."></textarea>
+          </div>
+
+          <hr class="divider" />
+
+          <span class="field-label"><span class="code-tag">[C10]</span> Hábitos, actividad física y exámenes</span>
+          <div class="grid-3">
+            <div class="field"><label for="c10-tabaco" class="field-sublabel">Tabaco</label><input id="c10-tabaco" type="text" value="NO" /></div>
+            <div class="field"><label for="c10-oh" class="field-sublabel">Alcohol / AUDIT</label><input id="c10-oh" type="text" placeholder="OCASIONAL. AUDIT 02" /></div>
+            <div class="field">
+              <label for="c10-af-sel" class="field-sublabel">Actividad física</label>
+              <select id="c10-af-sel">
+                <option value="">Elegir...</option>
+                <option value="NO REALIZA ACTUALMENTE (SEDENTARIO, 0 MIN/SEM)">NO REALIZA</option>
+                <option value="REALIZA ACTIVIDAD FÍSICA IRREGULAR (<150 MIN/SEM)">IRREGULAR</option>
+                <option value="REALIZA ACTIVIDAD FÍSICA REGULAR (≥150 MIN/SEM)">REGULAR</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <input id="c10-af-det" type="text" placeholder="Detalle actividad física" />
+            <input id="c10-fisio" type="text" placeholder="Funciones fisiológicas / alimentación" />
+          </div>
+
+          <div class="grid-3">
+            <input id="lab-hba1c" type="text" placeholder="HbA1c (6.7%)" class="mono" />
+            <input id="lab-ldl" type="text" placeholder="LDL (129.6)" class="mono" />
+            <input id="lab-tg" type="text" placeholder="TG (153.8)" class="mono" />
+            <input id="lab-crea" type="number" step="0.01" placeholder="Crea (0.71)" class="mono" />
+            <input id="lab-vfg" type="number" step="0.1" placeholder="VFG (auto)" class="mono" />
+            <input id="lab-rac" type="text" placeholder="RAC (<30)" class="mono" />
+          </div>
+          <textarea id="f-examenes" rows="2" placeholder="Otros exámenes (CT, HDL, ECG, fondo de ojo...)"></textarea>
+          <div id="erc-bar" class="info-bar hidden"></div>
+
+          <hr class="divider" />
+
+          <div class="subbox">
+            <div class="row-between">
+              <span class="field-label"><span class="code-tag">[C18]</span> Gestión de caso</span>
+              <select id="c18-status" style="width:auto"><option value="no">NO REQUIERE</option><option value="si">SÍ REQUIERE</option></select>
+            </div>
+            <input id="c18-motivo" type="text" placeholder="Motivo / justificación" />
+            <div id="c18-extra" class="grid-2 hidden">
+              <input id="c18-resp" type="text" placeholder="Responsable" />
+              <input id="c18-dur" type="text" placeholder="Duración" />
+            </div>
+          </div>
+
+          <div class="subbox">
+            <div class="row-between">
+              <span class="field-label"><span class="code-tag">[C19]</span> Seguimiento telefónico</span>
+              <select id="c19-status" style="width:auto"><option value="no">NO REQUIERE</option><option value="si">SÍ REQUIERE</option></select>
+            </div>
+            <input id="c19-motivo" type="text" placeholder="Motivo (si aplica)" />
+            <div id="c19-extra" class="grid-2 hidden">
+              <input id="c19-resp" type="text" placeholder="Responsable" />
+              <input id="c19-dur" type="text" placeholder="Duración" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- BLOCK 3: EXAMEN FÍSICO, DIAGNÓSTICOS Y DERIVACIONES -->
+      <details id="sec-ef" class="card">
+        <summary>
+          <span>3. Examen Físico, Diagnósticos y Derivaciones</span>
+          <span id="badge-s3" class="badge mono">0/2</span>
+        </summary>
+        <div class="section-body">
+          <div class="field"><label for="ef-general" class="field-sublabel">General</label><input id="ef-general" type="text" value="BIEN HIDRATADO, BIEN PERFUNDIDO, MUCOSAS ROSADAS, SIN ADENOPATÍAS." /></div>
+          <div class="grid-2">
+            <div class="field"><label for="ef-cardio" class="field-sublabel">Cardio / Pulmonar</label><input id="ef-cardio" type="text" value="CARDIO: RR2TSS. PULMONAR: MP (+) SRA." /></div>
+            <div class="field"><label for="ef-abdo" class="field-sublabel">Abdomen</label><input id="ef-abdo" type="text" value="RHA (+) BDI, INDOLORO." /></div>
+          </div>
+          <div class="field"><label for="ef-eeii" class="field-sublabel">EEII y anexos</label><input id="ef-eeii" type="text" value="MÓVILES, SIMÉTRICAS, SIN SIGNOS DE TVP, SIN ÚLCERAS, PULSOS PRESENTES." /></div>
+
+          <hr class="divider" />
+
+          <div class="grid-2">
+            <div class="field"><label for="dx-hipotesis" class="field-label">Hipótesis diagnóstica</label><textarea id="dx-hipotesis" rows="2"></textarea></div>
+            <div class="field"><label for="dx-ges" class="field-label">Diagnóstico / GES</label><textarea id="dx-ges" rows="2"></textarea></div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="row-between">
+            <span class="field-label"><span class="code-tag">[C16–C17]</span> Derivaciones (fechas sincronizadas)</span>
+            <label class="check-row"><input id="c16-none" type="checkbox" /><span class="field-sublabel">No requiere</span></label>
+          </div>
+          <div id="deriv-container" class="field">
+            <div id="deriv-list" class="tab-pane"></div>
+            <button id="btn-add-deriv" type="button" class="btn-link">+ Agregar derivación</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- BLOCK 4: PLAN INTEGRAL (5 RECUADROS OFICIALES CESFAM) -->
+      <details id="sec-plan" class="card" open>
+        <summary>
+          <span>4. Plan Integral (5 Recuadros CESFAM)</span>
+          <span id="badge-s4" class="badge mono">0/4</span>
+        </summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="pi-requerimiento" class="field-label"><span class="code-tag">[C12]</span> Requerimiento del usuario y/o familia</label>
+            <textarea id="pi-requerimiento" rows="2" placeholder="Se puede autogenerar desde la pestaña Plan IA..."></textarea>
+          </div>
+          <div class="field">
+            <label for="pi-comp-usuario" class="field-label"><span class="code-tag">[C15]</span> Compromiso del usuario</label>
+            <textarea id="pi-comp-usuario" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="pi-comp-equipo" class="field-label"><span class="code-tag">[C15]</span> Compromiso del equipo</label>
+            <textarea id="pi-comp-equipo" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="pi-obj-general" class="field-label"><span class="code-tag">[C14]</span> Objetivo general de la intervención</label>
+            <textarea id="pi-obj-general" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <div class="row-between">
+              <span class="field-label"><span class="code-tag">[C13]</span> Objetivos específicos SMART (máx. 3)</span>
+              <button id="btn-add-smart" type="button" class="btn-link">+ Agregar</button>
+            </div>
+            <div id="smart-list" class="tab-pane"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="f-receta" class="field-sublabel">Receta / Indicaciones finales</label><textarea id="f-receta" rows="2" class="mono" placeholder="Auto-usa fármacos vigentes si queda vacío"></textarea></div>
+            <div class="field"><label for="f-accion" class="field-sublabel">Acción a tomar</label><input id="f-accion" type="text" value="CONTROL DE PROGRAMA" /></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Quick CTA at bottom of form -->
+      <button id="btn-goto-ai" type="button" class="btn-primary btn-full">Generar Plan IA con Gemini →</button>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PLAN DE INTELIGENCIA ARTIFICIAL (GEMINI + GUÍAS VIGENTES)    -->
+    <!-- =================================================================== -->
+    <section id="pane-ia" class="tab-pane hidden no-print">
+      <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+        <div>
+          <h2 class="ai-section-title">Generador de Plan IA (Gemini + Guías Actuales)</h2>
+          <p class="field-sublabel" style="margin:0;">Contrasta diagnósticos, exámenes e indicaciones vigentes con guías MINSAL/GES/ADA/ESC y redacta los 5 recuadros del Plan Integral CESFAM.</p>
+        </div>
+        <button id="btn-generate" type="button" class="btn-primary btn-full">
+          <span id="gen-btn-label">Generar Plan IA y Revisión de Guías</span>
+        </button>
+        <div class="row-between">
+          <span id="gen-mode-hint" class="field-sublabel">Sin API Key: Motor Clínico Local MINSAL</span>
+          <button id="btn-open-config-inline" type="button" class="btn-link">Configurar Gemini API</button>
+        </div>
+      </div>
+
+      <div id="ai-empty-state" class="card" style="text-align:center;padding:20px 14px;">
+        <p style="margin:0 0 6px;font-weight:600;">Listo para analizar la consulta</p>
+        <p class="muted" style="margin:0;font-size:12px;">Completa la ficha (o pulsa <strong>Demo</strong>) y haz clic arriba para recibir alertas clínicas, revisión según guías y un plan SMART listo para aplicar en 1 clic.</p>
+      </div>
+
+      <div id="ai-results" class="tab-pane hidden"></div>
+
+      <p class="field-sublabel" style="padding:0 2px;">
+        Privacidad: el prompt enviado a Gemini es <strong>anonimizado</strong> (sin RUT ni nombre). Las sugerencias constituyen apoyo clínico y requieren validación profesional.
+      </p>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: DOCUMENTO COMPLETO CESFAM (INSERTAR EN CAMPO / COPIAR)       -->
+    <!-- =================================================================== -->
+    <section id="pane-doc" class="tab-pane hidden">
+      <div class="card no-print" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="row-between">
+          <div>
+            <h2 class="ai-section-title" style="margin:0;">Documento CESFAM (Listo para pegar)</h2>
+            <p class="field-sublabel" style="margin:2px 0 0;">Haz clic en el recuadro de la página del CESFAM y pulsa <strong>Insertar</strong>, o usa <strong>Copiar</strong>.</p>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button id="btn-copy-all-doc" type="button" class="btn-primary btn-xs">Copiar Documento Completo</button>
+          <button id="btn-download-txt" type="button" class="btn-outline btn-xs">.TXT</button>
+          <button id="btn-print-doc" type="button" class="btn-outline btn-xs">Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <div id="cesfam-doc-blocks" class="tab-pane"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: AUDITORÍA 19/19 ECICEP + HOJA PARA EL PACIENTE               -->
+    <!-- =================================================================== -->
+    <section id="pane-audit" class="tab-pane hidden">
+      <div class="card no-print">
+        <div class="row-between" style="margin-bottom:8px;">
+          <span class="ai-section-title" style="margin:0;">Instrumento ECICEP 2026 (19 criterios)</span>
+          <span id="audit-tab-score" class="mono" style="font-weight:700;">0/19 (0%)</span>
+        </div>
+        <div id="audit-checklist" class="tab-pane" style="gap:5px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between no-print" style="margin-bottom:8px;">
+          <span class="ai-section-title" style="margin:0;">Hoja de Indicaciones para el Paciente</span>
+          <div class="btn-group">
+            <button id="btn-copy-patient" type="button" class="btn-xs">Copiar</button>
+            <button id="btn-print-patient" type="button" class="btn-primary btn-xs">Imprimir</button>
+          </div>
+        </div>
+        <div id="patient-handout" style="display:flex;flex-direction:column;gap:8px;font-size:12px;"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GEMINI CONFIG MODAL -->
+  <div id="config-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Conexión con Gemini API</h3>
+        <button id="btn-close-config" type="button" class="btn-ghost">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="cfg-mode" class="field-label">Modo de generación</label>
+        <select id="cfg-mode">
+          <option value="direct">Gemini API directo (Google AI Studio)</option>
+          <option value="local">Solo Motor Clínico Local (sin API Key)</option>
+        </select>
+      </div>
+
+      <div id="cfg-direct-fields" class="field" style="gap:8px;">
+        <div class="field">
+          <label for="cfg-apikey" class="field-label">Gemini API Key</label>
+          <input id="cfg-apikey" type="password" placeholder="AIzaSy..." class="mono" />
+          <span class="field-sublabel">Guardada localmente en Chrome (<code>chrome.storage.local</code>). Nunca se comparte con la página del CESFAM.</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cfg-model" class="field-label">Modelo</label>
+            <select id="cfg-model">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (rápido)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (profundo)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cfg-grounding" class="field-label">Búsqueda en guías</label>
+            <select id="cfg-grounding">
+              <option value="on">Google Search ON</option>
+              <option value="off">Sin búsqueda web</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-between" style="justify-content:flex-end;padding-top:6px;border-top:1px solid var(--card-border);">
+        <button id="btn-cancel-config" type="button" class="btn-outline">Cancelar</button>
+        <button id="btn-save-config" type="button" class="btn-primary">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden no-print"></div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

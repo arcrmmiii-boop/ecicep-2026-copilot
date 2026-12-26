@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECICEP 2026 · Registro Atención APS (CESFAM) + Plan IA Gemini</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f6f8fa;
+      --card: #ffffff;
+      --content: #f1f5f9;
+      --sidebar: #f8fafc;
+      --border: #d8dee9;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --link: #0369a1;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --card: #111827;
+        --content: #1e293b;
+        --sidebar: #0f172a;
+        --border: #334155;
+        --card-border: #1e293b;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #14b8a6;
+        --primary-foreground: #042f2e;
+        --secondary: #334155;
+        --secondary-foreground: #f1f5f9;
+        --link: #38bdf8;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+      }
+    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 14px; }
+    * { box-sizing: border-box; }
+    .chip-btn {
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+    }
+    .chip-btn:active { transform: scale(0.98); }
+    .chip-active {
+      background-color: var(--primary) !important;
+      color: var(--primary-foreground) !important;
+      border-color: var(--primary) !important;
+    }
+    .tab-active {
+      border-bottom: 2px solid var(--primary);
+      color: var(--foreground);
+      font-weight: 600;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only-visible { display: block !important; max-height: none !important; overflow: visible !important; border: none !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+
+  <!-- TOP STICKY BAR -->
+  <header class="no-print sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)] px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0">
+          APS
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight truncate">
+            Registro Atención APS · ECICEP 2026
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">
+            Plantilla oficial CESFAM (15 min) · Plan IA Gemini · Copiado directo por bloque
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 15-min Timer -->
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="flex flex-col">
+            <span id="timer-display" class="font-mono text-sm font-semibold tabular-nums leading-none">00:00 / 15:00</span>
+            <span id="timer-phase" class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5">Fase 1: Encuadre</span>
+          </div>
+          <div class="flex items-center gap-1 ml-1">
+            <button id="btn-timer-toggle" type="button" class="px-2 py-1 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">Iniciar</button>
+            <button id="btn-timer-reset" type="button" class="px-1.5 py-1 text-xs rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-80 cursor-pointer" title="Reiniciar">↺</button>
+          </div>
+        </div>
+
+        <!-- Live Audit Score -->
+        <button id="btn-jump-audit" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">
+          <span class="text-xs text-[var(--muted-foreground)]">ECICEP</span>
+          <span id="score-badge" class="font-mono text-xs font-bold tabular-nums text-[var(--warning)]">0/19 (0%)</span>
+        </button>
+
+        <!-- Full Document Preview Modal Trigger -->
+        <button id="btn-open-fulldoc" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+          Ver Documento Completo
+        </button>
+
+        <button id="btn-demo" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 cursor-pointer">Demo</button>
+        <button id="btn-clear" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Nuevo</button>
+        <button id="btn-config" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] cursor-pointer">
+          <span id="gemini-dot" class="w-2 h-2 rounded-full bg-[var(--warning)]"></span>
+          <span id="gemini-status-label">Gemini: Local</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto mt-2">
+      <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden">
+        <div id="score-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE VIEW SWITCHER -->
+  <div class="no-print lg:hidden sticky top-[98px] z-20 bg-[var(--card)] border-b border-[var(--border)] px-3 flex gap-2">
+    <button id="mob-tab-form" type="button" class="flex-1 py-2 text-xs font-medium tab-active cursor-pointer">1. Ficha CESFAM</button>
+    <button id="mob-tab-copilot" type="button" class="flex-1 py-2 text-xs font-medium text-[var(--muted-foreground)] cursor-pointer">2. Plan IA & Documento</button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT COLUMN: OFFICIAL CESFAM TEMPLATE INPUTS -->
+    <section id="panel-form" class="no-print lg:col-span-7 space-y-4 min-w-0">
+
+      <!-- SECTION 1: ENCABEZADO ATENCIÓN + SIGNOS VITALES -->
+      <div id="sec-sv" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <div>
+            <h2 class="text-sm font-semibold">1. Encabezado ECICEP y Signos Vitales</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Datos clínicos anonimizados + tabla de Signos Vitales (C1, C4, C11)</p>
+          </div>
+          <span id="badge-s1" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">0/4</span>
+        </div>
+
+        <!-- Fecha ingreso + Edad + Sexo + RCV + Categoría G -->
+        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+          <div class="col-span-2 sm:col-span-4 space-y-1">
+            <label for="f-fecha-ingreso" class="block text-xs font-medium">Fecha ingreso ECICEP</label>
+            <input id="f-fecha-ingreso" type="date" class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+          <div class="sm:col-span-2 space-y-1">
+            <label for="pt-age" class="block text-xs font-medium">Edad</label>
+            <input id="pt-age" type="number" min="1" max="120" placeholder="61" class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+          <div class="sm:col-span-3 space-y-1">
+            <label for="pt-sex" class="block text-xs font-medium">Sexo</label>
+            <select id="pt-sex" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <option value="Masculino">Masculino</option>
+              <option value="Femenino">Femenino</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 space-y-1">
+            <label for="f-rcv" class="block text-xs font-medium">RCV</label>
+            <select id="f-rcv" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <option value="ALTO">ALTO</option>
+              <option value="MODERADO">MODERADO</option>
+              <option value="BAJO">BAJO</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Categoría G1-G3 + Encuadre -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div class="sm:col-span-6 space-y-1">
+            <label class="block text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C4]</span> Categoría ECICEP</label>
+            <div class="grid grid-cols-3 gap-1.5" id="g-level-group">
+              <button type="button" data-g="G1" class="chip-btn py-1.5 px-2 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-pointer">G1 Leve</button>
+              <button type="button" data-g="G2" class="chip-btn py-1.5 px-2 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-pointer">G2 Moderada</button>
+              <button type="button" data-g="G3" class="chip-btn py-1.5 px-2 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-pointer">G3 Severa</button>
+            </div>
+          </div>
+          <div class="sm:col-span-6 space-y-1">
+            <label for="f-actividad" class="block text-xs font-medium">Actividades registradas (RAS)</label>
+            <input id="f-actividad" type="text" value="CONTROL INTEGRAL · CONTROL SEGÚN PROBLEMA DE SALUD · PLAN DE CUIDADO ELABORADO · CONSEJERÍAS INDIVIDUALES" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+        </div>
+
+        <!-- C1 Encuadre oficial del PDF -->
+        <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input id="c1-check" type="checkbox" checked class="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0" />
+            <span class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C1]</span> Información estrategia ECICEP y modalidad de seguimiento</span>
+          </label>
+          <input id="c1-text" type="text" class="w-full px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" value="SE INFORMA AL USUARIO SOBRE LOS OBJETIVOS Y FUNCIONAMIENTO DE LA ESTRATEGIA DE CUIDADO INTEGRAL CENTRADA EN LA PERSONA, ASÍ COMO LA MODALIDAD DE ATENCIÓN Y SEGUIMIENTO ACORDADA CON EL EQUIPO DE SECTOR." />
+        </div>
+
+        <!-- Signos Vitales (modelo tabla CESFAM) -->
+        <div class="space-y-2 pt-1 border-t border-[var(--card-border)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C11]</span> Signos Vitales (tabla RAS + espejo en Examen Físico)</label>
+            <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+              <input id="c11-ras-check" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              <span>Ingresados en sección SV del RAS</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-8 gap-2">
+            <div>
+              <label for="sv-ps" class="block text-xs text-[var(--muted-foreground)] mb-0.5">PS</label>
+              <input id="sv-ps" type="number" placeholder="112" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-pd" class="block text-xs text-[var(--muted-foreground)] mb-0.5">PD</label>
+              <input id="sv-pd" type="number" placeholder="65" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-cc" class="block text-xs text-[var(--muted-foreground)] mb-0.5">C.Cint</label>
+              <input id="sv-cc" type="number" placeholder="100" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-peso" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Peso (kg)</label>
+              <input id="sv-peso" type="number" step="0.1" placeholder="71" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-talla" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Talla (cm)</label>
+              <input id="sv-talla" type="number" placeholder="148" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-pulso" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Pulso/FC</label>
+              <input id="sv-pulso" type="number" placeholder="72" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-sat" class="block text-xs text-[var(--muted-foreground)] mb-0.5">SatO2 %</label>
+              <input id="sv-sat" type="number" placeholder="98" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="sv-hgt" class="block text-xs text-[var(--muted-foreground)] mb-0.5">HGT</label>
+              <input id="sv-hgt" type="number" placeholder="118" class="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+          </div>
+          <div id="vitals-summary" class="hidden text-xs px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] flex flex-wrap gap-2 items-center"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: ANAMNESIS INTEGRAL (MODELO CESFAM) -->
+      <div id="sec-anam" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <div>
+            <h2 class="text-sm font-semibold">2. Anamnesis Integral (Estructura Oficial CESFAM)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Motivo, antecedentes, fármacos/adherencia, SIFE, red familiar, hábitos y exámenes (C2, C3, C5–C10, C18–C19)</p>
+          </div>
+          <span id="badge-s2" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">0/10</span>
+        </div>
+
+        <!-- Motivo principal (C2) y Preocupación / Necesidad (C3) -->
+        <div class="space-y-2.5">
+          <div class="space-y-1">
+            <label for="c2-motivo" class="block text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C2]</span> Motivo principal de atención</label>
+            <div id="motivo-chips" class="flex flex-wrap gap-1.5"></div>
+            <input id="c2-motivo" type="text" placeholder="Ej.: ACUDE A CONTROL INTEGRAL ECICEP Y REVISIÓN DE EXÁMENES METABÓLICOS." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+          <div class="space-y-1">
+            <label for="c3-necesidad" class="block text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C3]</span> Principal preocupación / necesidad expresada por la persona</label>
+            <input id="c3-necesidad" type="text" placeholder="Ej.: MANTENER SU DM CONTROLADA Y ORDENAR SU ALIMENTACIÓN." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+        </div>
+
+        <!-- Diagnósticos / Antecedentes (C5) -->
+        <div class="space-y-2.5 pt-2 border-t border-[var(--card-border)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C5]</span> Antecedentes Mórbidos y Clínicos Actualizados</label>
+            <button id="btn-fill-ant-neg" type="button" class="text-xs text-[var(--link)] hover:underline cursor-pointer">Completar negativos estándar</button>
+          </div>
+          <div id="cond-chips" class="flex flex-wrap gap-1.5"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="c5-morbidos" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Mórbidos (lista principal)</label>
+              <input id="c5-morbidos" type="text" placeholder="DM2, TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="c5-sm" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Salud mental</label>
+              <input id="c5-sm" type="text" placeholder="TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO EN TTO" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="c5-fam" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Antecedentes familiares</label>
+              <input id="c5-fam" type="text" placeholder="SIN ANTECEDENTES FAMILIARES DE ERC; MADRE DM2" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="c5-qx" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Quirúrgicos / Hospitalizaciones</label>
+              <input id="c5-qx" type="text" placeholder="NIEGA CIRUGÍAS PREVIAS. SIN HOSPITALIZACIONES EN EL ÚLTIMO AÑO." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="c5-alergias" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Alergias y RAM</label>
+              <input id="c5-alergias" type="text" value="NIEGA ALERGIAS CONOCIDAS Y REACCIONES ADVERSAS A MEDICAMENTOS." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="c5-inm" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Inmunizaciones</label>
+                <input id="c5-inm" type="text" value="INFLUENZA AL DÍA" class="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+              </div>
+              <div>
+                <label for="c5-analf" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Analfabetismo</label>
+                <select id="c5-analf" class="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                  <option value="NO">NO</option>
+                  <option value="SÍ">SÍ</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label for="f-sintomas" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Condición general e interrogatorio dirigido (revisión por sistemas)</label>
+            <input id="f-sintomas" type="text" value="EN BUENAS CONDICIONES GENERALES (BEG). AL INTERROGATORIO DIRIGIDO NO REFIERE MAREOS, PALPITACIONES, FOTOPSIAS, DISNEA PAROXÍSTICA NOCTURNA (DPN), ORTOPNEA NI EDEMA DE EXTREMIDADES INFERIORES." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+        </div>
+
+        <!-- Tratamiento farmacológico + Adherencia comprobable + Fitoterapia (C6) -->
+        <div class="space-y-2.5 pt-2 border-t border-[var(--card-border)]">
+          <label for="c6-meds" class="block text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C6]</span> Tratamiento Farmacológico Vigente (indicaciones que trae el paciente)</label>
+          <div id="med-chips" class="flex flex-wrap gap-1.5"></div>
+          <textarea id="c6-meds" rows="3" placeholder="Ej.:
+SERTRALINA CM 50 MG 0,5 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL
+METFORMINA 1000 MG CM XR 1 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL PREALMUERZO
+ATORVASTATINA 20 MG 2 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL EN LA NOCHE" class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label for="c6-stock" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Stock en domicilio</label>
+              <select id="c6-stock" class="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <option value="">Seleccionar...</option>
+                <option value="SÍ, STOCK COMPLETO AL DÍA">Sí, stock completo al día</option>
+                <option value="PARCIAL (FALTAN ALGUNOS FÁRMACOS)">Parcial (faltan fármacos)</option>
+                <option value="NO, SIN STOCK EN DOMICILIO">No, sin stock</option>
+              </select>
+            </div>
+            <div>
+              <label for="c6-olvidos" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Olvidos / semana</label>
+              <select id="c6-olvidos" class="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <option value="">Seleccionar...</option>
+                <option value="0 DÍAS/SEMANA (BUENA ADHERENCIA)">0 días/sem (buena)</option>
+                <option value="1-2 DÍAS/SEMANA (OLVIDOS OCASIONALES)">1–2 días/sem (ocasional)</option>
+                <option value="3 O MÁS DÍAS/SEMANA (BAJA ADHERENCIA)">≥3 días/sem (baja)</option>
+                <option value="SUSPENDE POR RAM / INTOLERANCIA">Suspende por RAM</option>
+              </select>
+            </div>
+            <div>
+              <label for="c6-estrategia" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Estrategia adherencia</label>
+              <select id="c6-estrategia" class="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <option value="">Seleccionar...</option>
+                <option value="USA PASTILLERO SEMANAL">Pastillero semanal</option>
+                <option value="USA ALARMA EN CELULAR">Alarma celular</option>
+                <option value="ASOCIADO A COMIDAS Y APOYO FAMILIAR">Comidas + apoyo familiar</option>
+                <option value="NINGUNA ESTRATEGIA ACTUALMENTE">Ninguna estrategia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="c6-fito" class="block text-xs text-[var(--muted-foreground)]">Terapias complementarias / fitoterapia (explícito)</label>
+            <div id="fito-chips" class="flex flex-wrap gap-1.5"></div>
+            <input id="c6-fito" type="text" placeholder="Ej.: NO UTILIZA TERAPIAS COMPLEMENTARIAS NI FITOTERAPIA." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+        </div>
+
+        <!-- Vivencia de enfermedad SIFE (C7) + Red familiar (C8) + Esfera social (C9) -->
+        <div class="space-y-2.5 pt-2 border-t border-[var(--card-border)]">
+          <label class="block text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C7]</span> Vivencia de Enfermedad (SIFE)</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="c7-s" type="text" placeholder="Sentimientos: Ej. Preocupado sobre qué hacer si se descompensa" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            <input id="c7-i" type="text" placeholder="Ideas: Ej. Asocia descontrol a desorden de horarios de comida" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            <input id="c7-f" type="text" placeholder="Función: Ej. Sin dificultad en ABVD; fatiga por sedentarismo" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            <input id="c7-e" type="text" placeholder="Expectativas: Ej. Recibir guía práctica de alimentación y ejercicio" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="c8-fam" class="block text-xs font-medium mb-0.5"><span class="font-mono text-[var(--muted-foreground)]">[C8]</span> Esfera familiar y red de apoyo</label>
+              <textarea id="c8-fam" rows="2" placeholder="Ej.: VIVE CON SU ESPOSA Y DOS HIJOS. CUENTA CON RED DE APOYO FAMILIAR (INCLUYENDO HERMANOS) DISPONIBLE PARA ACOMPAÑARLO." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+            </div>
+            <div>
+              <label for="c9-soc" class="block text-xs font-medium mb-0.5"><span class="font-mono text-[var(--muted-foreground)]">[C9]</span> Esfera social, DSS y participación social</label>
+              <textarea id="c9-soc" rows="2" placeholder="Ej.: VIVIENDA SÓLIDA, JORNADA LABORAL ACTIVA, SIN BARRERAS DE ACCESO A CONTROLES. PARTICIPACIÓN SOCIAL: NO." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hábitos, Funciones Fisiológicas (C10) + Exámenes + VFG -->
+        <div class="space-y-2.5 pt-2 border-t border-[var(--card-border)]">
+          <label class="block text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C10]</span> Hábitos, Actividad Física y Funciones Fisiológicas</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label for="c10-tabaco" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Tabaco</label>
+              <input id="c10-tabaco" type="text" value="NO" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="c10-oh" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Alcohol + AUDIT</label>
+              <input id="c10-oh" type="text" placeholder="OCASIONAL (1-2 UD). AUDIT 02 PUNTOS" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label for="c10-af-sel" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Actividad física (explícito)</label>
+              <select id="c10-af-sel" class="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <option value="">Seleccionar...</option>
+                <option value="NO REALIZA ACTUALMENTE (SEDENTARIO, 0 MIN/SEM)">NO REALIZA (SEDENTARIO)</option>
+                <option value="REALIZA ACTIVIDAD FÍSICA IRREGULAR (<150 MIN/SEM)">IRREGULAR (&lt;150 min/sem)</option>
+                <option value="REALIZA ACTIVIDAD FÍSICA REGULAR (≥150 MIN/SEM)">REGULAR (≥150 min/sem)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="c10-af-det" type="text" placeholder="Detalle actividad física (ej.: Cuenta con caminadora en hogar)" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            <input id="c10-fisio" type="text" placeholder="Funciones fisiológicas y alimentación (ej.: Deposiciones diarias; horarios irregulares de alimentación)" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+
+          <!-- Exámenes + Mini Calculadora ERC (Página 5 del PDF) -->
+          <div class="space-y-1.5 pt-1">
+            <label for="f-examenes" class="block text-xs font-medium">Exámenes recientes y tamizaje ERC (VFG / RAC)</label>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              <input id="lab-hba1c" type="text" placeholder="HbA1c (ej. 6.7%)" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+              <input id="lab-ldl" type="text" placeholder="LDL (ej. 129.6)" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+              <input id="lab-tg" type="text" placeholder="TG (ej. 153.8)" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+              <input id="lab-crea" type="number" step="0.01" placeholder="Crea (0.71)" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+              <input id="lab-vfg" type="number" step="0.1" placeholder="VFG (auto)" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+              <input id="lab-rac" type="text" placeholder="RAC (<30)" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+            </div>
+            <textarea id="f-examenes" rows="2" placeholder="Otros exámenes (ej.: CT 199, HDL 38.6, ECG NORMAL, FONDO DE OJO SIN RETINOPATÍA)" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+            <div id="erc-bar" class="hidden text-xs px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+
+        <!-- Gestión de Caso (C18) y Seguimiento Telefónico (C19) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)]">
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C18]</span> Gestión de caso</span>
+              <select id="c18-status" class="px-2 py-1 text-xs rounded bg-[var(--card)] border border-[var(--border)]">
+                <option value="no">NO REQUIERE</option>
+                <option value="si">SÍ REQUIERE</option>
+              </select>
+            </div>
+            <input id="c18-motivo" type="text" placeholder="Motivo / justificación (ej.: Red de apoyo suficiente y buena adherencia)" class="w-full px-2 py-1.5 text-xs rounded bg-[var(--card)] border border-[var(--border)]" />
+            <div id="c18-extra" class="hidden grid grid-cols-2 gap-1.5">
+              <input id="c18-resp" type="text" placeholder="Responsable" class="px-2 py-1.5 text-xs rounded bg-[var(--card)] border border-[var(--border)]" />
+              <input id="c18-dur" type="text" placeholder="Duración" class="px-2 py-1.5 text-xs rounded bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C19]</span> Seguimiento telefónico</span>
+              <select id="c19-status" class="px-2 py-1 text-xs rounded bg-[var(--card)] border border-[var(--border)]">
+                <option value="no">NO REQUIERE</option>
+                <option value="si">SÍ REQUIERE</option>
+              </select>
+            </div>
+            <input id="c19-motivo" type="text" placeholder="Motivo (si aplica)" class="w-full px-2 py-1.5 text-xs rounded bg-[var(--card)] border border-[var(--border)]" />
+            <div id="c19-extra" class="hidden grid grid-cols-2 gap-1.5">
+              <input id="c19-resp" type="text" placeholder="Responsable" class="px-2 py-1.5 text-xs rounded bg-[var(--card)] border border-[var(--border)]" />
+              <input id="c19-dur" type="text" placeholder="Duración" class="px-2 py-1.5 text-xs rounded bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: EXAMEN FÍSICO E HIPÓTESIS DIAGNÓSTICA -->
+      <div id="sec-ef" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <div>
+            <h2 class="text-sm font-semibold">3. Examen Físico, Diagnósticos y Derivaciones</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Bloques exactos del documento CESFAM (C16–C17 con fechas sincronizadas)</p>
+          </div>
+          <span id="badge-s3" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">0/2</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="sm:col-span-2">
+            <label for="ef-general" class="block text-xs text-[var(--muted-foreground)] mb-0.5">General</label>
+            <input id="ef-general" type="text" value="BIEN HIDRATADO, BIEN PERFUNDIDO, MUCOSAS ROSADAS, SIN ADENOPATÍAS." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+          <div>
+            <label for="ef-cardio" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Cardio / Pulmonar</label>
+            <input id="ef-cardio" type="text" value="CARDIO: RR2TSS. PULMONAR: MP (+) SRA." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+          <div>
+            <label for="ef-abdo" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Abdomen</label>
+            <input id="ef-abdo" type="text" value="RHA (+) BDI, INDOLORO." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="ef-eeii" class="block text-xs text-[var(--muted-foreground)] mb-0.5">EEII y anexos (pie diabético / fondo de ojo)</label>
+            <input id="ef-eeii" type="text" value="MÓVILES, SIMÉTRICAS, SIN SIGNOS DE TVP, SIN ÚLCERAS, PULSOS PRESENTES." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+        </div>
+
+        <!-- Hipótesis Diagnóstica & GES -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)]">
+          <div>
+            <label for="dx-hipotesis" class="block text-xs font-medium mb-0.5">Hipótesis Diagnóstica</label>
+            <textarea id="dx-hipotesis" rows="2" placeholder="DM2&#10;TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+          </div>
+          <div>
+            <label for="dx-ges" class="block text-xs font-medium mb-0.5">Diagnóstico / Problema de Salud GES</label>
+            <textarea id="dx-ges" rows="2" placeholder="DIABETES MELLITUS TIPO 2 — TRATAMIENTO GES&#10;TRASTORNO ADAPTATIVO C/ ÁNIMO DEPRESIVO" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+          </div>
+        </div>
+
+        <!-- Derivaciones (Tabla CESFAM) -->
+        <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C16–C17]</span> Derivaciones (Control de Programa)</label>
+            <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+              <input id="c16-none" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5" />
+              <span>No requiere derivaciones hoy</span>
+            </label>
+          </div>
+          <div id="deriv-container" class="space-y-2">
+            <div id="deriv-list" class="space-y-2"></div>
+            <button id="btn-add-deriv" type="button" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">+ Agregar derivación</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: PLAN INTEGRAL (LOS 5 RECUADROS OFICIALES DEL CESFAM) -->
+      <div id="sec-plan" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <div>
+            <h2 class="text-sm font-semibold">4. Plan Integral (5 Recuadros Oficiales CESFAM)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Se llenan en 1 clic con el Plan IA Gemini y son editables antes de copiar (C12–C15)</p>
+          </div>
+          <span id="badge-s4" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">0/4</span>
+        </div>
+
+        <!-- 4.1 Requerimiento del usuario y/o familia -->
+        <div class="space-y-1">
+          <label for="pi-requerimiento" class="block text-xs font-medium">
+            <span class="font-mono text-[var(--muted-foreground)]">[C12]</span> Requerimiento del usuario y/o familia hacia el equipo de intervención
+          </label>
+          <textarea id="pi-requerimiento" rows="2" placeholder="Ej.: Requiere apoyo práctico para ordenar su alimentación, adherencia farmacológica e inicio seguro de actividad física." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+        </div>
+
+        <!-- 4.2 Compromiso del usuario -->
+        <div class="space-y-1">
+          <label for="pi-comp-usuario" class="block text-xs font-medium">
+            <span class="font-mono text-[var(--muted-foreground)]">[C15]</span> Compromiso del usuario con el plan de intervención
+          </label>
+          <textarea id="pi-comp-usuario" rows="3" placeholder="El usuario se compromete a participar activamente en su proceso de cuidado integral bajo la estrategia ECICEP, manteniendo: ..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+        </div>
+
+        <!-- 4.3 Compromiso del equipo -->
+        <div class="space-y-1">
+          <label for="pi-comp-equipo" class="block text-xs font-medium">
+            <span class="font-mono text-[var(--muted-foreground)]">[C15]</span> Compromiso del equipo de intervención
+          </label>
+          <textarea id="pi-comp-equipo" rows="3" placeholder="Brindar información clara, basada en evidencia y libre de alarmismo; acompañar el plan de forma realista y gestionar derivaciones pertinentes..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+        </div>
+
+        <!-- 4.4 Objetivo General (máx 3) -->
+        <div class="space-y-1">
+          <label for="pi-obj-general" class="block text-xs font-medium">
+            <span class="font-mono text-[var(--muted-foreground)]">[C14]</span> Objetivo General de la Intervención (Metas consensuadas)
+          </label>
+          <textarea id="pi-obj-general" rows="3" placeholder="Objetivo 1 (Alimentación): ...&#10;Objetivo 2 (Adherencia): ...&#10;Objetivo 3 (Actividad física): ..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+        </div>
+
+        <!-- 4.5 Objetivos Específicos SMART (máx 3 + Escala de realismo) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-medium"><span class="font-mono text-[var(--muted-foreground)]">[C13]</span> Objetivos Específicos SMART (máx. 3 · con verificador de realismo)</label>
+            <button id="btn-add-smart" type="button" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">+ Agregar objetivo</button>
+          </div>
+          <div id="smart-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 4.6 Tratamiento e Indicaciones / Acción a tomar -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-[var(--card-border)]">
+          <div class="sm:col-span-8 space-y-1">
+            <label for="f-receta" class="block text-xs font-medium">Tratamiento e Indicaciones (Recetas / ajustes de la atención)</label>
+            <textarea id="f-receta" rows="2" placeholder="Se auto-sincroniza con fármacos vigentes si queda vacío, o edite aquí la indicación/receta final..." class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)]"></textarea>
+          </div>
+          <div class="sm:col-span-4 space-y-1">
+            <label for="f-accion" class="block text-xs font-medium">Acción a tomar</label>
+            <input id="f-accion" type="text" value="CONTROL DE PROGRAMA" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)]" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: AI PLAN + CESFAM COMPLETE DOCUMENT + PATIENT SHEET + AUDIT -->
+    <aside id="panel-copilot" class="hidden lg:block lg:col-span-5 lg:sticky lg:top-[106px] space-y-3 min-w-0">
+
+      <!-- GEMINI AI PLAN GENERATOR CARD -->
+      <div class="no-print bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+        <div>
+          <h2 class="text-sm font-semibold">Plan de Inteligencia Artificial (Gemini + Guías)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Evalúa indicaciones del paciente vs guías MINSAL/GES/internacionales y redacta los 5 recuadros del Plan Integral CESFAM.</p>
+        </div>
+        <button id="btn-generate" type="button" class="w-full py-2.5 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold hover:opacity-95 cursor-pointer flex items-center justify-center gap-2">
+          <span id="gen-spinner" class="hidden animate-spin">◌</span>
+          <span id="gen-btn-label">Generar Plan IA y Revisión de Guías</span>
+        </button>
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span id="gen-mode-hint">Sin API Key: Motor Clínico Local MINSAL</span>
+          <button id="btn-open-config-inline" type="button" class="text-[var(--link)] hover:underline cursor-pointer">Configurar Gemini API</button>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL TABS -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="no-print flex border-b border-[var(--border)] overflow-x-auto whitespace-nowrap px-2 pt-1 bg-[var(--content)]">
+          <button type="button" data-rtab="plan" class="rtab-btn px-3 py-2 text-xs tab-active cursor-pointer">Plan IA</button>
+          <button type="button" data-rtab="doc" class="rtab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">Documento CESFAM</button>
+          <button type="button" data-rtab="patient" class="rtab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">Hoja Paciente</button>
+          <button type="button" data-rtab="audit" class="rtab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">Auditoría 19/19</button>
+        </div>
+
+        <!-- TAB 1: GEMINI AI PLAN -->
+        <div id="rtab-plan" class="p-4 space-y-3 max-h-[65vh] overflow-y-auto">
+          <div id="ai-empty-state" class="py-6 text-center space-y-2">
+            <p class="text-xs font-medium">Copiloto listo para generar el Plan Integral</p>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-sm mx-auto">
+              Ingresa diagnósticos, fármacos actuales y preocupación del usuario (o pulsa <strong>Demo</strong>), genera el plan con IA y aplícalo directo a los 5 recuadros del CESFAM.
+            </p>
+          </div>
+          <div id="ai-results" class="hidden space-y-3 text-xs"></div>
+        </div>
+
+        <!-- TAB 2: COMPLETE CESFAM DOCUMENT (READY TO COPY SECTION-BY-SECTION OR ALL) -->
+        <div id="rtab-doc" class="hidden p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-[var(--card-border)]">
+            <span class="text-xs font-semibold">Pegar en página del CESFAM</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="btn-copy-all-doc" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Copiar Todo</button>
+              <button id="btn-expand-doc" type="button" class="px-2.5 py-1 text-xs rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] cursor-pointer">Expandir</button>
+              <button id="btn-download-txt" type="button" class="px-2 py-1 text-xs rounded-md border border-[var(--border)] cursor-pointer">.TXT</button>
+            </div>
+          </div>
+          <div id="cesfam-doc-blocks" class="space-y-2.5 max-h-[58vh] overflow-y-auto pr-0.5 text-xs"></div>
+        </div>
+
+        <!-- TAB 3: PATIENT HANDOUT -->
+        <div id="rtab-patient" class="hidden p-4 space-y-3">
+          <div class="no-print flex items-center justify-between gap-2">
+            <span class="text-xs text-[var(--muted-foreground)]">Resumen amigable para entregar al usuario/a</span>
+            <div class="flex gap-1.5">
+              <button id="btn-copy-patient" type="button" class="px-2.5 py-1 text-xs rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] cursor-pointer">Copiar</button>
+              <button id="btn-print-patient" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Imprimir</button>
+            </div>
+          </div>
+          <div id="patient-handout" class="p-3.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs space-y-2.5 max-h-[58vh] overflow-y-auto leading-relaxed"></div>
+        </div>
+
+        <!-- TAB 4: LIVE 19/19 ECICEP AUDIT -->
+        <div id="rtab-audit" class="hidden p-4 space-y-2 max-h-[65vh] overflow-y-auto">
+          <div class="flex items-center justify-between pb-2 border-b border-[var(--card-border)]">
+            <span class="text-xs font-semibold">Cumplimiento Instrumento ECICEP 2026</span>
+            <span id="audit-tab-score" class="text-xs font-mono font-bold tabular-nums">0/19 (0%)</span>
+          </div>
+          <div id="audit-checklist" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <p class="no-print text-xs text-[var(--muted-foreground)] px-1 leading-relaxed">
+        Privacidad: el formulario es <strong>anonimizado</strong> (sin RUT ni nombre). El prompt a Gemini nunca envía datos identificatorios; las recomendaciones requieren validación clínica.
+      </p>
+    </aside>
+  </main>
+
+  <!-- FULL DOCUMENT PREVIEW MODAL (EXACT CESFAM SHEET VIEW) -->
+  <div id="fulldoc-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] bg-[var(--content)]">
+        <div>
+          <h3 class="text-sm font-bold">Vista Previa · REGISTRO ATENCIÓN APS (Modelo CESFAM)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Revisa el documento completo y usa los botones "Copiar" para pegar cada recuadro en la página del CESFAM.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-modal-copy-all" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Copiar Documento Completo</button>
+          <button id="btn-modal-print" type="button" class="px-3 py-1.5 text-xs rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] cursor-pointer">Imprimir / PDF</button>
+          <button id="btn-close-fulldoc" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] cursor-pointer">Cerrar ✕</button>
+        </div>
+      </div>
+      <div id="fulldoc-body" class="print-only-visible p-4 sm:p-6 overflow-y-auto space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- GEMINI CONFIG MODAL -->
+  <div id="config-modal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Conexión con Gemini API</h3>
+        <button id="btn-close-config" type="button" class="text-xs px-2 py-1 rounded hover:bg-[var(--content)] cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="space-y-1">
+          <label for="cfg-mode" class="block font-medium">Modo de conexión</label>
+          <select id="cfg-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <option value="direct">Directo desde navegador (Gemini REST API)</option>
+            <option value="proxy">Servidor proxy local (/api/generate)</option>
+            <option value="local">Solo Motor Clínico Local (sin API Key)</option>
+          </select>
+        </div>
+        <div id="cfg-direct-fields" class="space-y-2.5">
+          <div class="space-y-1">
+            <label for="cfg-apikey" class="block font-medium">Gemini API Key (Google AI Studio)</label>
+            <input id="cfg-apikey" type="password" placeholder="AIzaSy..." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] font-mono" />
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="cfg-remember" type="checkbox" class="accent-[var(--primary)]" />
+            <span>Recordar API Key en este navegador (localStorage)</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label for="cfg-model" class="block font-medium">Modelo</label>
+            <select id="cfg-model" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (rápido)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (profundo)</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="cfg-grounding" class="block font-medium">Búsqueda guías</label>
+            <select id="cfg-grounding" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <option value="on">Google Search ON</option>
+              <option value="off">Sin búsqueda web</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[var(--card-border)]">
+        <button id="btn-cancel-config" type="button" class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border)] cursor-pointer">Cancelar</button>
+        <button id="btn-save-config" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="no-print hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // CATALOGS & STATE (OFFICIAL CESFAM TEMPLATE + ECICEP 2026)
+    // =========================================================================
+    const CATALOGS = {
+      conditions: [
+        'DIABETES MELLITUS TIPO 2', 'HIPERTENSIÓN ARTERIAL', 'DISLIPIDEMIA',
+        'OBESIDAD', 'TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO',
+        'ANSIEDAD / DEPRESIÓN', 'EPOC / ASMA', 'HIPOTIROIDISMO', 'ERC', 'ARTROSIS'
+      ],
+      motivos: [
+        'Control integral ECICEP',
+        'Revisión de exámenes recientes',
+        'Control cardiovascular crónico',
+        'Ajuste de tratamiento farmacológico',
+        'Descompensación clínica'
+      ],
+      meds: [
+        'METFORMINA 1000 MG CM XR 1 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL PREALMUERZO',
+        'METFORMINA 850 MG CM 1 UD C/ 12 HORAS POR 30 DIAS **VÍA ORAL',
+        'LOSARTÁN 50 MG CM 1 UD C/ 12 HORAS POR 30 DIAS **VÍA ORAL',
+        'ENALAPRIL 10 MG CM 1 UD C/ 12 HORAS POR 30 DIAS **VÍA ORAL',
+        'AMLODIPINO 5 MG CM 1 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL',
+        'ATORVASTATINA 20 MG 2 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL EN LA NOCHE',
+        'SERTRALINA CM 50 MG 0,5 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL',
+        'ASPIRINA 100 MG 1 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL',
+        'LEVOTIROXINA 50 MCG 1 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL AYUNAS'
+      ],
+      fitoterapia: [
+        'NO UTILIZA TERAPIAS COMPLEMENTARIAS NI FITOTERAPIA.',
+        'INFUSIONES DE HIERBAS (MANZANILLA/MENTA)',
+        'HIERBA DE SAN JUAN',
+        'AJO CONCENTRADO / GINKGO BILOBA',
+        'AGÜITAS DIURÉTICAS (COLA DE CABALLO / PELO DE CHOCLO)'
+      ],
+      profesionales: [
+        'NUTRICIONISTA', 'PSICÓLOGO', 'ENFERMERA', 'MÉDICO',
+        'QUÍMICO FARMACÉUTICO', 'TRABAJADOR SOCIAL', 'KINESIÓLOGO', 'PODÓLOGA', 'ODONTÓLOGO'
+      ]
+    };
+
+    const G_LABELS = {
+      G1: 'CATEGORÍA G1 MULTIMORBILIDAD LEVE',
+      G2: 'CATEGORÍA G2 MULTIMORBILIDAD MODERADA',
+      G3: 'CATEGORÍA G3 MULTIMORBILIDAD SEVERA'
+    };
+
+    const state = {
+      gLevel: 'G2',
+      selectedConditions: new Set(),
+      smartGoals: [{ texto: '', plazo: '1 mes', confianza: 8 }],
+      derivations: [],
+      lastAiPlan: null,
+      config: { mode: 'local', apiKey: '', model: 'gemini-2.5-flash', grounding: 'on', remember: false },
+      timer: { seconds: 0, running: false, interval: null }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('ecicep_gemini_cfg') || 'null');
+      if (saved) state.config = { ...state.config, ...saved };
+    } catch (_) {}
+
+    const $ = (id) => document.getElementById(id);
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function todayISO(daysOffset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function formatDateCL(iso) {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function monthYearES(daysOffset = 90) {
+      const months = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return `${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    async function copyText(txt, label = 'Copiado al portapapeles') {
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast(label);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast(label);
+      }
+    }
+
+    // =========================================================================
+    // INIT CHIPS & DYNAMIC CONTROLS
+    // =========================================================================
+    function initUI() {
+      $('f-fecha-ingreso').value = todayISO(0);
+
+      // Conditions chips
+      const cWrap = $('cond-chips');
+      CATALOGS.conditions.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = c;
+        btn.className = 'chip-btn px-2 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] cursor-pointer';
+        btn.addEventListener('click', () => {
+          if (state.selectedConditions.has(c)) {
+            state.selectedConditions.delete(c);
+            btn.classList.remove('chip-active');
+          } else {
+            state.selectedConditions.add(c);
+            btn.classList.add('chip-active');
+          }
+          const arr = [...state.selectedConditions];
+          $('c5-morbidos').value = arr.join(', ');
+          if (!$('dx-hipotesis').value.trim() || arr.length) {
+            $('dx-hipotesis').value = arr.join('\n');
+            $('dx-ges').value = arr.map((x) => x.includes('DIABETES') || x.includes('HIPERTENSIÓN') ? `${x} — TRATAMIENTO GES` : x).join('\n');
+          }
+          updateAll();
+        });
+        cWrap.appendChild(btn);
+      });
+
+      // Motivo chips
+      const mWrap = $('motivo-chips');
+      CATALOGS.motivos.forEach((m) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '+ ' + m;
+        btn.className = 'chip-btn px-2 py-0.5 text-xs rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+        btn.addEventListener('click', () => {
+          const inp = $('c2-motivo');
+          inp.value = inp.value.trim() ? `${inp.value.trim()}; ${m.toUpperCase()}` : `ACUDE A ${m.toUpperCase()}`;
+          updateAll();
+        });
+        mWrap.appendChild(btn);
+      });
+
+      // Meds chips
+      const medWrap = $('med-chips');
+      CATALOGS.meds.forEach((med) => {
+        const shortLbl = med.split(' ').slice(0, 3).join(' ');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '+ ' + shortLbl;
+        btn.title = med;
+        btn.className = 'chip-btn px-2 py-0.5 text-xs rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+        btn.addEventListener('click', () => {
+          const ta = $('c6-meds');
+          if (!ta.value.includes(med)) {
+            ta.value = ta.value.trim() ? `${ta.value.trim()}\n${med}` : med;
+            updateAll();
+          }
+        });
+        medWrap.appendChild(btn);
+      });
+
+      // Fitoterapia chips
+      const fWrap = $('fito-chips');
+      CATALOGS.fitoterapia.forEach((f) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = f.startsWith('NO UTILIZA') ? 'Sin fitoterapia' : f;
+        btn.className = 'chip-btn px-2 py-0.5 text-xs rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+        btn.addEventListener('click', () => {
+          const inp = $('c6-fito');
+          if (f.startsWith('NO UTILIZA')) inp.value = f;
+          else inp.value = (!inp.value.trim() || inp.value.startsWith('NO UTILIZA')) ? f : `${inp.value.trim()}; ${f}`;
+          updateAll();
+        });
+        fWrap.appendChild(btn);
+      });
+
+      // G-level buttons
+      document.querySelectorAll('#g-level-group button').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.gLevel = b.dataset.g;
+          renderGLevel();
+          updateAll();
+        });
+      });
+      renderGLevel();
+    }
+
+    function renderGLevel() {
+      document.querySelectorAll('#g-level-group button').forEach((b) => {
+        b.classList.toggle('chip-active', b.dataset.g === state.gLevel);
+      });
+    }
+
+    function renderSmartGoals() {
+      const wrap = $('smart-list');
+      wrap.innerHTML = '';
+      state.smartGoals.forEach((g, idx) => {
+        const low = Number(g.confianza) < 7;
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">Objetivo específico ${idx + 1}</span>
+            ${state.smartGoals.length > 1 ? `<button type="button" data-del="${idx}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Eliminar</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input data-sf="texto" data-si="${idx}" type="text" value="${esc(g.texto)}" placeholder="Ej.: Ordenar horarios de alimentación (3 comidas + 2 colaciones) en 1 mes y control nutricional al 3er mes." class="sm:col-span-9 px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+            <input data-sf="plazo" data-si="${idx}" type="text" value="${esc(g.plazo)}" placeholder="Plazo (1 mes)" class="sm:col-span-3 px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>Confianza del usuario/a:</span>
+              <input data-sf="confianza" data-si="${idx}" type="range" min="1" max="10" value="${g.confianza}" class="accent-[var(--primary)] w-24" />
+              <span class="font-mono font-semibold tabular-nums text-[var(--foreground)]">${g.confianza}/10</span>
+            </label>
+            ${low ? `<span class="text-xs text-[var(--warning)] font-medium">Confianza &lt;7: simplificar meta para hacerla realista (C13)</span>` : `<span class="text-xs text-[var(--success)]">Realista ✓</span>`}
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      wrap.querySelectorAll('input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.si);
+          const f = e.target.dataset.sf;
+          state.smartGoals[i][f] = f === 'confianza' ? Number(e.target.value) : e.target.value;
+          if (f === 'confianza') renderSmartGoals();
+          updateAll();
+        });
+      });
+      wrap.querySelectorAll('button[data-del]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.smartGoals.splice(Number(b.dataset.del), 1);
+          renderSmartGoals();
+          updateAll();
+        });
+      });
+      $('btn-add-smart').classList.toggle('hidden', state.smartGoals.length >= 3);
+    }
+
+    function renderDerivations() {
+      const wrap = $('deriv-list');
+      wrap.innerHTML = '';
+      if (!state.derivations.length && !$('c16-none').checked) {
+        wrap.innerHTML = `<p class="text-xs text-[var(--muted-foreground)]">Sin derivaciones agregadas. Agrega una o marca "No requiere derivaciones hoy".</p>`;
+      }
+      state.derivations.forEach((d, idx) => {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] items-center';
+        row.innerHTML = `
+          <select data-df="prof" data-di="${idx}" class="sm:col-span-3 px-2 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]">
+            ${CATALOGS.profesionales.map((p) => `<option value="${p}" ${d.prof === p ? 'selected' : ''}>${p}</option>`).join('')}
+          </select>
+          <input data-df="plazo" data-di="${idx}" type="text" value="${esc(d.plazo)}" placeholder="Ej.: MARZO 2027" class="sm:col-span-3 px-2 py-1.5 text-xs font-mono rounded-md bg-[var(--card)] border border-[var(--border)]" />
+          <input data-df="motivo" data-di="${idx}" type="text" value="${esc(d.motivo)}" placeholder="Motivo derivación" class="sm:col-span-5 px-2 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+          <button type="button" data-ddel="${idx}" class="sm:col-span-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer text-right">✕</button>
+        `;
+        wrap.appendChild(row);
+      });
+      wrap.querySelectorAll('input, select').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          state.derivations[Number(e.target.dataset.di)][e.target.dataset.df] = e.target.value;
+          updateAll();
+        });
+      });
+      wrap.querySelectorAll('button[data-ddel]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.derivations.splice(Number(b.dataset.ddel), 1);
+          renderDerivations();
+          updateAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // DATA COLLECTION & CLINICAL CALCULATIONS (IMC, DNI, VFG Cockcroft-Gault)
+    // =========================================================================
+    function calcDNI(imc) {
+      if (!imc) return '';
+      if (imc < 18.5) return 'BAJO PESO';
+      if (imc < 25) return 'NORMOPESO';
+      if (imc < 30) return 'SOBREPESO';
+      if (imc < 35) return 'OBESIDAD LEVE';
+      if (imc < 40) return 'OBESIDAD MODERADA';
+      return 'OBESIDAD SEVERA';
+    }
+
+    function collectData() {
+      const age = Number($('pt-age').value) || null;
+      const sex = $('pt-sex').value;
+      const ps = Number($('sv-ps').value) || null;
+      const pd = Number($('sv-pd').value) || null;
+      const cc = Number($('sv-cc').value) || null;
+      const peso = Number($('sv-peso').value) || null;
+      const talla = Number($('sv-talla').value) || null;
+      const pulso = Number($('sv-pulso').value) || null;
+      const sat = Number($('sv-sat').value) || null;
+      const hgt = Number($('sv-hgt').value) || null;
+      const imc = (peso && talla) ? +(peso / Math.pow(talla / 100, 2)).toFixed(2) : null;
+      const dni = calcDNI(imc);
+
+      const crea = Number($('lab-crea').value) || null;
+      let vfgCalc = null;
+      if (age && peso && crea && crea > 0) {
+        let cg = ((140 - age) * peso) / (crea * 72);
+        if (sex === 'Femenino') cg *= 0.85;
+        vfgCalc = +cg.toFixed(1);
+      }
+      const vfgManual = Number($('lab-vfg').value) || null;
+      const vfg = vfgManual || vfgCalc;
+
+      const afSel = $('c10-af-sel').value;
+      const afDet = $('c10-af-det').value.trim();
+      const actividadFisica = afSel ? (afDet ? `${afSel}. ${afDet}` : afSel) : afDet;
+
+      return {
+        fechaIngreso: $('f-fecha-ingreso').value,
+        age, sex,
+        rcv: $('f-rcv').value,
+        gLevel: state.gLevel,
+        actividades: $('f-actividad').value.trim(),
+        c1Check: $('c1-check').checked,
+        c1Text: $('c1-text').value.trim(),
+        sv: { ps, pd, cc, peso, talla, pulso, sat, hgt, imc, dni, rasChecked: $('c11-ras-check').checked },
+        conditions: [...state.selectedConditions],
+        c2Motivo: $('c2-motivo').value.trim(),
+        c3Necesidad: $('c3-necesidad').value.trim(),
+        c5Morbidos: $('c5-morbidos').value.trim(),
+        c5Sm: $('c5-sm').value.trim(),
+        c5Fam: $('c5-fam').value.trim(),
+        c5Qx: $('c5-qx').value.trim(),
+        c5Alergias: $('c5-alergias').value.trim(),
+        c5Inm: $('c5-inm').value.trim(),
+        c5Analf: $('c5-analf').value,
+        sintomas: $('f-sintomas').value.trim(),
+        c6Meds: $('c6-meds').value.trim(),
+        c6Stock: $('c6-stock').value,
+        c6Olvidos: $('c6-olvidos').value,
+        c6Estrategia: $('c6-estrategia').value,
+        c6Fito: $('c6-fito').value.trim(),
+        c7S: $('c7-s').value.trim(),
+        c7I: $('c7-i').value.trim(),
+        c7F: $('c7-f').value.trim(),
+        c7E: $('c7-e').value.trim(),
+        c8Fam: $('c8-fam').value.trim(),
+        c9Soc: $('c9-soc').value.trim(),
+        c10Tabaco: $('c10-tabaco').value.trim(),
+        c10Oh: $('c10-oh').value.trim(),
+        c10Af: actividadFisica,
+        c10Fisio: $('c10-fisio').value.trim(),
+        lab: {
+          hba1c: $('lab-hba1c').value.trim(),
+          ldl: $('lab-ldl').value.trim(),
+          tg: $('lab-tg').value.trim(),
+          crea, vfg, vfgCalc,
+          rac: $('lab-rac').value.trim(),
+          otros: $('f-examenes').value.trim()
+        },
+        c18Status: $('c18-status').value,
+        c18Motivo: $('c18-motivo').value.trim(),
+        c18Resp: $('c18-resp').value.trim(),
+        c18Dur: $('c18-dur').value.trim(),
+        c19Status: $('c19-status').value,
+        c19Motivo: $('c19-motivo').value.trim(),
+        c19Resp: $('c19-resp').value.trim(),
+        c19Dur: $('c19-dur').value.trim(),
+        ef: {
+          general: $('ef-general').value.trim(),
+          cardio: $('ef-cardio').value.trim(),
+          abdo: $('ef-abdo').value.trim(),
+          eeii: $('ef-eeii').value.trim()
+        },
+        dxHipotesis: $('dx-hipotesis').value.trim(),
+        dxGes: $('dx-ges').value.trim(),
+        c16None: $('c16-none').checked,
+        derivations: state.derivations,
+        plan: {
+          requerimiento: $('pi-requerimiento').value.trim(),
+          compUsuario: $('pi-comp-usuario').value.trim(),
+          compEquipo: $('pi-comp-equipo').value.trim(),
+          objGeneral: $('pi-obj-general').value.trim(),
+          smartGoals: state.smartGoals
+        },
+        receta: $('f-receta').value.trim(),
+        accion: $('f-accion').value.trim()
+      };
+    }
+
+    function evaluateEcicep19(d) {
+      const hasSmart = d.plan.smartGoals.some((g) => g.texto.trim().length > 5 && g.plazo.trim().length > 0);
+      const derivValid = d.c16None || (d.derivations.length > 0 && d.derivations.every((x) => x.prof && x.plazo.trim() && x.motivo.trim()));
+      const c18Ok = d.c18Status === 'no' ? d.c18Motivo.length >= 0 : Boolean(d.c18Motivo && d.c18Resp && d.c18Dur);
+      const c19Ok = d.c19Status === 'no' ? true : Boolean(d.c19Motivo && d.c19Resp && d.c19Dur);
+
+      return [
+        { n: 1, sec: 'sec-sv', label: 'Informa estrategia ECICEP y modalidad de atención', ok: d.c1Check && d.c1Text.length > 10 },
+        { n: 2, sec: 'sec-anam', label: 'Motivo principal de atención explícito', ok: d.c2Motivo.length > 4 },
+        { n: 3, sec: 'sec-anam', label: 'Necesidad más importante para el usuario/a', ok: d.c3Necesidad.length > 4 },
+        { n: 4, sec: 'sec-sv', label: 'Estratificación ECICEP (G1–G3) actualizada', ok: Boolean(d.gLevel) },
+        { n: 5, sec: 'sec-anam', label: 'Antecedentes clínicos actualizados (mórbidos, SM, fam, qx)', ok: Boolean(d.c5Morbidos && d.c5Sm && d.c5Fam && d.c5Qx) },
+        { n: 6, sec: 'sec-anam', label: 'Fármacos, terapias complementarias y adherencia comprobable', ok: Boolean(d.c6Meds && d.c6Stock && d.c6Olvidos && d.c6Estrategia && d.c6Fito) },
+        { n: 7, sec: 'sec-anam', label: 'Vivencia de enfermedad (SIFE completo)', ok: Boolean(d.c7S && d.c7I && d.c7F && d.c7E) },
+        { n: 8, sec: 'sec-anam', label: 'Esfera familiar y red de apoyo', ok: d.c8Fam.length > 4 },
+        { n: 9, sec: 'sec-anam', label: 'Esfera social y determinantes sociales (DSS)', ok: d.c9Soc.length > 4 },
+        { n: 10, sec: 'sec-anam', label: 'Hábitos y actividad física explícita', ok: Boolean(d.c10Af && d.c10Tabaco) },
+        { n: 11, sec: 'sec-sv', label: 'Signos vitales registrados en RAS', ok: d.sv.rasChecked && Boolean(d.sv.ps || d.sv.peso || d.sv.pulso) },
+        { n: 12, sec: 'sec-plan', label: 'Requerimiento / problemas priorizados con usuario/a', ok: d.plan.requerimiento.length > 5 },
+        { n: 13, sec: 'sec-plan', label: 'Objetivos específicos SMART (máx. 3)', ok: hasSmart && d.plan.smartGoals.length <= 3 },
+        { n: 14, sec: 'sec-plan', label: 'Objetivo general / metas consensuadas', ok: d.plan.objGeneral.length > 8 },
+        { n: 15, sec: 'sec-plan', label: 'Compromisos de usuario y equipo', ok: Boolean(d.plan.compUsuario.length > 8 && d.plan.compEquipo.length > 8) },
+        { n: 16, sec: 'sec-ef', label: 'Derivaciones con profesionales según pertinencia', ok: d.c16None || d.derivations.length > 0 },
+        { n: 17, sec: 'sec-ef', label: 'Derivaciones en sistema con motivo, profesional y fecha coherente', ok: derivValid },
+        { n: 18, sec: 'sec-anam', label: 'Gestión de caso (motivo, responsable, duración o no requiere)', ok: c18Ok },
+        { n: 19, sec: 'sec-anam', label: 'Seguimiento telefónico (motivo, responsable, duración o no requiere)', ok: c19Ok }
+      ];
+    }
+
+    // =========================================================================
+    // OFFICIAL CESFAM DOCUMENT SECTIONS (EXACT COPY-PASTE BLOCKS)
+    // =========================================================================
+    function buildCesfamSections(d) {
+      const morbLines = (d.c5Morbidos || '')
+        .split(/[\n,;]+/)
+        .map((x) => x.trim()).filter(Boolean)
+        .map((x) => `- ${x.toUpperCase()}`)
+        .join('\n') || '- [PENDIENTE]';
+
+      const labLines = [];
+      if (d.lab.hba1c) labLines.push(`HBA1C: ${d.lab.hba1c}`);
+      if (d.lab.ldl || d.lab.tg) labLines.push(`PERFIL LIPÍDICO: ${d.lab.ldl ? `LDL ${d.lab.ldl}` : ''}${d.lab.ldl && d.lab.tg ? ' · ' : ''}${d.lab.tg ? `TG ${d.lab.tg}` : ''}`);
+      if (d.lab.crea || d.lab.vfg) labLines.push(`FUNCIÓN RENAL: ${d.lab.crea ? `CREATININA ${d.lab.crea} mg/dL` : ''}${d.lab.vfg ? ` · VFG ${d.lab.vfg} ml/min/1.73m²` : ''}${d.lab.rac ? ` · RAC ${d.lab.rac}` : ''}`);
+      if (d.lab.otros) labLines.push(d.lab.otros.toUpperCase());
+
+      const segTxt = d.c19Status === 'no'
+        ? `NO REQUIERE SEGUIMIENTO TELEFÓNICO${d.c19Motivo ? ` (${d.c19Motivo.toUpperCase()})` : ''}.`
+        : `SÍ REQUIERE SEGUIMIENTO TELEFÓNICO. MOTIVO: ${d.c19Motivo.toUpperCase() || '[PENDIENTE]'} | RESPONSABLE: ${d.c19Resp.toUpperCase() || '[PENDIENTE]'} | DURACIÓN: ${d.c19Dur.toUpperCase() || '[PENDIENTE]'}.`;
+
+      const gcTxt = d.c18Status === 'no'
+        ? `NO, ${d.c18Motivo ? d.c18Motivo.toUpperCase() : 'CUENTA CON RED DE APOYO SUFICIENTE Y ADHERENCIA ADECUADA AL TRATAMIENTO.'}`
+        : `SÍ REQUIERE GESTIÓN DE CASO. MOTIVO: ${d.c18Motivo.toUpperCase() || '[PENDIENTE]'} | RESPONSABLE: ${d.c18Resp.toUpperCase() || '[PENDIENTE]'} | DURACIÓN: ${d.c18Dur.toUpperCase() || '[PENDIENTE]'}.`;
+
+      const derivSummaryLine = d.c16None
+        ? 'NO REQUIERE DERIVACIONES EN ESTA ATENCIÓN.'
+        : (d.derivations.length
+            ? d.derivations.map((x) => `DERIVACIÓN ${x.prof} (${x.plazo || 'POR DEFINIR'}): ${x.motivo || 'CONTROL DE PROGRAMA'}`).join(' | ')
+            : '[PENDIENTE DERIVACIONES]');
+
+      const anamnesisText = `INGRESADO ECICEP DÍA ${formatDateCL(d.fechaIngreso) || formatDateCL(todayISO(0))}
+${d.c1Check ? d.c1Text : '[PENDIENTE REGISTRAR ENCUADRE ECICEP]'}
+
+MOTIVO PRINCIPAL DE ATENCIÓN: ${d.c2Motivo || '[PENDIENTE]'}
+${G_LABELS[d.gLevel] || '[CATEGORÍA G1-G3 PENDIENTE]'}
+RIESGO CARDIOVASCULAR (RCV): ${d.rcv}
+REFIERE QUE SU PRINCIPAL PREOCUPACIÓN / NECESIDAD ES: ${d.c3Necesidad || '[PENDIENTE]'}
+
+ANTECEDENTES MÓRBIDOS:
+${morbLines}
+- SALUD MENTAL: ${d.c5Sm || '[PENDIENTE]'}
+- ANTECEDENTES FAMILIARES: ${d.c5Fam || '[PENDIENTE]'}
+- ANALFABETISMO: ${d.c5Analf}
+QUIRÚRGICOS / HOSPITALIZACIONES: ${d.c5Qx || '[PENDIENTE]'}
+ALERGIAS Y RAM: ${d.c5Alergias || 'NIEGA ALERGIAS Y RAM.'}
+INMUNIZACIONES: ${d.c5Inm || 'NO ESPECIFICA'}
+
+${d.sintomas || 'EN BUENAS CONDICIONES GENERALES (BEG).'}
+
+TRATAMIENTO FARMACOLÓGICO, ADHERENCIA Y TERAPIAS COMPLEMENTARIAS:
+${d.c6Meds || '[PENDIENTE REGISTRAR FÁRMACOS VIGENTES]'}
+ADHERENCIA COMPROBABLE: STOCK EN DOMICILIO: ${d.c6Stock || '[PENDIENTE]'} | OLVIDOS/SEMANA: ${d.c6Olvidos || '[PENDIENTE]'} | ESTRATEGIA: ${d.c6Estrategia || '[PENDIENTE]'}
+TERAPIAS COMPLEMENTARIAS / FITOTERAPIA: ${d.c6Fito || '[PENDIENTE]'}
+
+VIVENCIA DE ENFERMEDAD (SIFE):
+- SENTIMIENTOS: ${d.c7S || '[PENDIENTE]'}
+- IDEAS: ${d.c7I || '[PENDIENTE]'}
+- FUNCIÓN: ${d.c7F || '[PENDIENTE]'}
+- EXPECTATIVAS: ${d.c7E || '[PENDIENTE]'}
+ESFERA FAMILIAR Y RED DE APOYO: ${d.c8Fam || '[PENDIENTE]'}
+ESFERA SOCIAL Y DETERMINANTES SOCIALES (DSS): ${d.c9Soc || '[PENDIENTE]'}
+HÁBITOS: TABACO: ${d.c10Tabaco || '[PENDIENTE]'}. ALCOHOL: ${d.c10Oh || 'NO REFIERE'}.
+ACTIVIDAD FÍSICA: ${d.c10Af || '[PENDIENTE ESPECIFICAR SI REALIZA O NO]'}.
+FUNCIONES FISIOLÓGICAS: ${d.c10Fisio || 'SIN ALTERACIONES REFERIDAS.'}
+
+SEGUIMIENTO TELEFÓNICO: ${segTxt}
+GESTIÓN DE CASO: ${gcTxt}
+DERIVACIONES COORDINADAS (FECHAS SINCRONIZADAS CON RAS): ${derivSummaryLine}
+
+EXÁMENES:
+${labLines.length ? labLines.join('\n') : 'SIN EXÁMENES NUEVOS REGISTRADOS EN ESTA ATENCIÓN.'}`;
+
+      const tallaM = d.sv.talla ? (d.sv.talla / 100).toFixed(2) : '--';
+      const examenFisicoText = `EXAMEN FÍSICO
+CSV: PA ${d.sv.ps || '--'}/${d.sv.pd || '--'} MMHG / FC: ${d.sv.pulso || '--'} LPM${d.sv.sat ? ` / SATO2: ${d.sv.sat}%` : ''}${d.sv.hgt ? ` / HGT: ${d.sv.hgt} MG/DL` : ''}
+PESO: ${d.sv.peso || '--'} KG | TALLA: ${tallaM} M | IMC: ${d.sv.imc ? String(d.sv.imc).replace('.', ',') : '--'} (${d.sv.dni || '--'}) | CC: ${d.sv.cc || '--'} CM
+GENERAL: ${d.ef.general}
+${d.ef.cardio}
+ABDOMEN: ${d.ef.abdo}
+EEII: ${d.ef.eeii}`;
+
+      const dxText = `HIPÓTESIS DIAGNÓSTICA:\n${d.dxHipotesis || '[PENDIENTE]'}\n\nDIAGNÓSTICO / PROBLEMA DE SALUD:\n${d.dxGes || d.dxHipotesis || '[PENDIENTE]'}`;
+
+      const derivText = d.c16None
+        ? 'NO REQUIERE DERIVACIONES EN ESTA ATENCIÓN.'
+        : (d.derivations.length
+            ? d.derivations.map((x) => `CONTROL DE PROGRAMA | DERIVACIÓN ${x.prof} (${x.plazo || 'POR DEFINIR'}) — ${x.motivo || 'SEGUIMIENTO INTEGRAL'}`).join('\n')
+            : '[PENDIENTE REGISTRAR DERIVACIONES]');
+
+      const objEspText = d.plan.smartGoals
+        .filter((g) => g.texto.trim())
+        .map((g, i) => `Objetivo ${i + 1}: ${g.texto.trim()}${g.plazo ? ` (Plazo: ${g.plazo.trim()})` : ''}.`)
+        .join('\n') || '[Pendiente definir objetivos específicos SMART]';
+
+      const tratamientoText = `${d.receta || d.c6Meds || '[Mantener indicaciones vigentes]'}\n\nACCIÓN A TOMAR: ${d.accion || 'CONTROL DE PROGRAMA'}`;
+
+      return [
+        { key: 'anamnesis', title: 'ANAMNÉSIS (Cuadro principal CESFAM)', text: anamnesisText },
+        { key: 'ef', title: 'EXAMEN FÍSICO', text: examenFisicoText },
+        { key: 'dx', title: 'HIPÓTESIS DIAGNÓSTICA Y DIAGNÓSTICO', text: dxText },
+        { key: 'deriv', title: 'DERIVACIÓN (Tabla RAS)', text: derivText },
+        { key: 'pi_req', title: 'PLAN INTEGRAL · 1) REQUERIMIENTO DEL USUARIO Y/O FAMILIA', text: d.plan.requerimiento || '[Pendiente]' },
+        { key: 'pi_cu', title: 'PLAN INTEGRAL · 2) COMPROMISO DEL USUARIO', text: d.plan.compUsuario || '[Pendiente]' },
+        { key: 'pi_ce', title: 'PLAN INTEGRAL · 3) COMPROMISO DEL EQUIPO', text: d.plan.compEquipo || '[Pendiente]' },
+        { key: 'pi_og', title: 'PLAN INTEGRAL · 4) OBJETIVO GENERAL DE LA INTERVENCIÓN', text: d.plan.objGeneral || '[Pendiente]' },
+        { key: 'pi_oe', title: 'PLAN INTEGRAL · 5) OBJETIVOS ESPECÍFICOS (SMART)', text: objEspText },
+        { key: 'tto', title: 'TRATAMIENTO E INDICACIONES + ACCIÓN A TOMAR', text: tratamientoText }
+      ];
+    }
+
+    function buildCompletePlainDocument(d, sections) {
+      const svHeader = `REGISTRO ATENCIÓN APS · INGRESO INTEGRAL ECICEP 2026
+FECHA: ${formatDateCL(d.fechaIngreso) || formatDateCL(todayISO(0))} | ACTIVIDADES: ${d.actividades}
+SIGNOS VITALES: PS ${d.sv.ps || '--'} | PD ${d.sv.pd || '--'} | C.Cint ${d.sv.cc || '--'} | Peso ${d.sv.peso || '--'} kg | Talla ${d.sv.talla || '--'} cm | IMC ${d.sv.imc || '--'} (${d.sv.dni || '--'}) | Pulso ${d.sv.pulso || '--'} lpm
+========================================================================`;
+      return svHeader + '\n\n' + sections.map((s) => `[${s.title}]\n${s.text}`).join('\n\n------------------------------------------------------------------------\n\n');
+    }
+
+    function renderCesfamDocView(d, sections) {
+      // Compact block cards in right tab
+      const blocksWrap = $('cesfam-doc-blocks');
+      blocksWrap.innerHTML = sections.map((s) => `
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[var(--card)] border-b border-[var(--card-border)]">
+            <span class="font-semibold text-xs truncate">${esc(s.title)}</span>
+            <button type="button" data-copy-key="${s.key}" class="px-2 py-0.5 text-xs font-medium rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 shrink-0 cursor-pointer">Copiar</button>
+          </div>
+          <pre class="p-2.5 text-xs font-mono whitespace-pre-wrap leading-relaxed select-all max-h-40 overflow-y-auto">${esc(s.text)}</pre>
+        </div>
+      `).join('');
+
+      blocksWrap.querySelectorAll('button[data-copy-key]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const sec = sections.find((x) => x.key === b.dataset.copyKey);
+          if (sec) copyText(sec.text, `Copiado: ${sec.title}`);
+        });
+      });
+
+      // Full-screen CESFAM sheet preview modal body
+      const modalBody = $('fulldoc-body');
+      const svTable = `
+        <div class="border border-[var(--border)] rounded-lg overflow-hidden">
+          <div class="px-3 py-1.5 bg-[var(--content)] border-b border-[var(--border)] font-bold">SIGNOS VITALES · ACTIVIDADES: ${esc(d.actividades)}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs font-mono text-left border-collapse">
+              <thead class="bg-[var(--content)] text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">Fecha</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">PS/PD</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">C.Cint</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">Peso</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">Talla</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">IMC</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">DNI</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">Pulso</th>
+                  <th class="px-2 py-1.5 border-b border-[var(--card-border)]">HGT</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="px-2 py-1.5">${esc(formatDateCL(d.fechaIngreso))}</td>
+                  <td class="px-2 py-1.5">${d.sv.ps || '--'}/${d.sv.pd || '--'}</td>
+                  <td class="px-2 py-1.5">${d.sv.cc || '--'}</td>
+                  <td class="px-2 py-1.5">${d.sv.peso || '--'}</td>
+                  <td class="px-2 py-1.5">${d.sv.talla || '--'}</td>
+                  <td class="px-2 py-1.5">${d.sv.imc ? String(d.sv.imc).replace('.', ',') : '--'}</td>
+                  <td class="px-2 py-1.5">${esc(d.sv.dni || '--')}</td>
+                  <td class="px-2 py-1.5">${d.sv.pulso || '--'}</td>
+                  <td class="px-2 py-1.5">${d.sv.hgt || '--'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      modalBody.innerHTML = svTable + sections.map((s) => `
+        <div class="border border-[var(--border)] rounded-lg overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--content)] border-b border-[var(--border)]">
+            <span class="font-bold text-xs">${esc(s.title)}</span>
+            <button type="button" data-mcopy-key="${s.key}" class="no-print px-2.5 py-0.5 text-xs font-medium rounded bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Copiar recuadro</button>
+          </div>
+          <pre class="p-3 text-xs font-mono whitespace-pre-wrap leading-relaxed bg-[var(--card)] select-all">${esc(s.text)}</pre>
+        </div>
+      `).join('');
+
+      modalBody.querySelectorAll('button[data-mcopy-key]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const sec = sections.find((x) => x.key === b.dataset.mcopyKey);
+          if (sec) copyText(sec.text, `Copiado: ${sec.title}`);
+        });
+      });
+    }
+
+    function buildPatientHandout(d) {
+      const smartLi = d.plan.smartGoals
+        .filter((g) => g.texto.trim())
+        .map((g) => `<li><strong>${esc(g.texto)}</strong>${g.plazo ? ` (${esc(g.plazo)})` : ''}</li>`)
+        .join('') || '<li class="text-[var(--muted-foreground)]">Defina los objetivos específicos en el Plan Integral.</li>';
+
+      const derivLi = d.c16None
+        ? '<li>Continuar controles habituales según indicación del equipo.</li>'
+        : (d.derivations.length
+            ? d.derivations.map((x) => `<li><strong>${esc(x.prof)}</strong> (${esc(x.plazo || 'próxima hora')}): ${esc(x.motivo || 'Control de programa')}</li>`).join('')
+            : '<li class="text-[var(--muted-foreground)]">Sin derivaciones registradas.</li>');
+
+      const aiTips = state.lastAiPlan?.indicacionesPaciente?.length
+        ? `<div><h4 class="font-semibold mb-1">Consejos prácticos según guías clínicas</h4><ul class="list-disc pl-4 space-y-1">${state.lastAiPlan.indicacionesPaciente.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`
+        : '';
+
+      const alarms = state.lastAiPlan?.signosAlarma?.length
+        ? state.lastAiPlan.signosAlarma
+        : ['Dolor opresivo en el pecho o falta de aire súbita', 'Mareo intenso, sudoración fría o confusión (posible baja de azúcar)', 'Herida o enrojecimiento en los pies que no cicatriza'];
+
+      return `
+        <div class="border-b border-[var(--card-border)] pb-2">
+          <h3 class="text-sm font-bold">Mi Plan de Cuidado Integral (ECICEP)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Fecha: ${formatDateCL(d.fechaIngreso)} · ${esc(G_LABELS[d.gLevel] || '')}</p>
+        </div>
+        <div>
+          <h4 class="font-semibold mb-1">Su principal prioridad en esta etapa</h4>
+          <p>${esc(d.c3Necesidad || 'Mantener sus condiciones crónicas controladas con acompañamiento de su equipo de sector.')}</p>
+        </div>
+        <div>
+          <h4 class="font-semibold mb-1">Sus metas concretas acordadas</h4>
+          <ul class="list-disc pl-4 space-y-1">${smartLi}</ul>
+        </div>
+        <div>
+          <h4 class="font-semibold mb-1">Sus compromisos y medicamentos</h4>
+          <p class="whitespace-pre-line">${esc(d.plan.compUsuario || 'Tomar sus medicamentos todos los días según indicación sin suspender por cuenta propia.')}</p>
+        </div>
+        ${aiTips}
+        <div>
+          <h4 class="font-semibold mb-1">Próximos controles con el equipo</h4>
+          <ul class="list-disc pl-4 space-y-1">${derivLi}</ul>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <h4 class="font-semibold text-[var(--error)] mb-1">Cuándo consultar de inmediato en Urgencias / SAPU / SAR</h4>
+          <ul class="list-disc pl-4 space-y-0.5">${alarms.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+        </div>
+      `;
+    }
+
+    function updateAll() {
+      const d = collectData();
+
+      // Vitals summary bar
+      const vBar = $('vitals-summary');
+      const vParts = [];
+      if (d.sv.imc) vParts.push(`IMC: <strong>${String(d.sv.imc).replace('.', ',')}</strong> (${d.sv.dni})`);
+      if (d.sv.ps && d.sv.pd) {
+        const hi = d.sv.ps >= 140 || d.sv.pd >= 90;
+        vParts.push(`<span class="${hi ? 'text-[var(--error)] font-semibold' : 'text-[var(--success)]'}">PA: ${d.sv.ps}/${d.sv.pd} mmHg ${hi ? '⚠ Elevada' : '✓ En rango'}</span>`);
+      }
+      if (d.sv.cc) vParts.push(`C.Cint: <strong>${d.sv.cc} cm</strong>`);
+      vBar.innerHTML = vParts.join(' <span class="text-[var(--muted-foreground)]">·</span> ');
+      vBar.classList.toggle('hidden', !vParts.length);
+
+      // ERC VFG bar
+      const ercBar = $('erc-bar');
+      if (d.lab.vfg) {
+        const ercStatus = d.lab.vfg >= 60 ? 'VFG ≥ 60 ml/min (Sin ERC por VFG; verificar RAC anual)' : 'VFG < 60 ml/min (Evaluar etapificación ERC y nefroprotección)';
+        ercBar.innerHTML = `<strong>Tamizaje ERC:</strong> VFG ${d.lab.vfg} ml/min/1.73m² ${d.lab.vfgCalc && !Number($('lab-vfg').value) ? '(estimada Cockcroft-Gault)' : ''} · ${ercStatus}`;
+        ercBar.classList.remove('hidden');
+      } else {
+        ercBar.classList.add('hidden');
+      }
+
+      // 19/19 ECICEP Audit
+      const items = evaluateEcicep19(d);
+      const passed = items.filter((i) => i.ok).length;
+      const pct = Math.round((passed / 19) * 100);
+
+      const badge = $('score-badge');
+      badge.textContent = `${passed}/19 (${pct}%)`;
+      badge.className = `font-mono text-xs font-bold tabular-nums ${pct === 100 ? 'text-[var(--success)]' : pct >= 70 ? 'text-[var(--primary)]' : 'text-[var(--warning)]'}`;
+      $('score-progress-bar').style.width = `${pct}%`;
+      $('audit-tab-score').textContent = `${passed}/19 (${pct}%)`;
+
+      const secCount = (sec) => {
+        const sub = items.filter((i) => i.sec === sec);
+        return `${sub.filter((i) => i.ok).length}/${sub.length}`;
+      };
+      $('badge-s1').textContent = secCount('sec-sv');
+      $('badge-s2').textContent = secCount('sec-anam');
+      $('badge-s3').textContent = secCount('sec-ef');
+      $('badge-s4').textContent = secCount('sec-plan');
+
+      $('audit-checklist').innerHTML = items.map((it) => `
+        <button type="button" data-jump="${it.sec}" class="w-full text-left flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--card-border)] cursor-pointer">
+          <span class="font-mono text-xs font-bold shrink-0 ${it.ok ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${it.ok ? '✓' : '✕'}</span>
+          <span class="flex-1 leading-snug"><span class="font-mono text-[var(--muted-foreground)]">N°${it.n}</span> ${esc(it.label)}</span>
+          <span class="font-mono text-xs shrink-0 ${it.ok ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">${it.ok ? '1' : '0'}</span>
+        </button>
+      `).join('');
+      $('audit-checklist').querySelectorAll('button[data-jump]').forEach((b) => {
+        b.addEventListener('click', () => {
+          switchMobileView('form');
+          const el = $(b.dataset.jump);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      const sections = buildCesfamSections(d);
+      renderCesfamDocView(d, sections);
+      $('patient-handout').innerHTML = buildPatientHandout(d);
+    }
+
+    // =========================================================================
+    // GEMINI AI CLINICAL PLAN GENERATOR (MAPPED TO THE 5 OFFICIAL CESFAM BOXES)
+    // =========================================================================
+    function buildAnonymizedPrompt(d) {
+      return `Eres un médico/copiloto clínico experto en Atención Primaria de Salud (APS) de Chile, estrategia ECICEP 2026 y guías clínicas vigentes (MINSAL/GES Chile, ADA 2025, ESC/ESH 2024, KDIGO, GINA/GOLD).
+
+Analiza este caso ANONIMIZADO y devuelve ÚNICAMENTE un JSON válido (sin texto adicional) con esta estructura exacta, lista para llenar los 5 recuadros oficiales del PLAN INTEGRAL de un Registro de Atención APS del CESFAM:
+{
+  "resumenClinico": "string breve (2-3 líneas)",
+  "alertasSeguridad": ["alerta clínica concreta: ej. meta LDL según RCV, control PA/HbA1c, adherencia, interacciones fitoterapia, VFG"],
+  "revisionIndicaciones": [
+    { "area": "string", "guia": "string (ej. MINSAL GES DM2 / ADA 2025)", "sugerencia": "string accionable para validar por el clínico" }
+  ],
+  "requerimientoUsuario": "texto breve para recuadro REQUERIMIENTO DEL USUARIO Y/O FAMILIA HACIA EL EQUIPO DE INTERVENCIÓN",
+  "compromisoUsuario": "texto estructurado con viñetas (-) para recuadro COMPROMISO DEL USUARIO CON EL PLAN DE INTERVENCIÓN",
+  "compromisoEquipo": "texto estructurado para recuadro COMPROMISO DEL EQUIPO DE INTERVENCIÓN",
+  "objetivoGeneral": "texto con Objetivo 1 (...): ..., Objetivo 2 (...): ..., Objetivo 3 (...): ... para recuadro OBJETIVO GENERAL DE LA INTERVENCIÓN",
+  "objetivosEspecificos": [
+    { "texto": "objetivo específico SMART realista, medible y concreto", "plazo": "ej. 1 mes / 3 meses" }
+  ],
+  "derivacionesSugeridas": [
+    { "prof": "uno de: NUTRICIONISTA, PSICÓLOGO, ENFERMERA, MÉDICO, QUÍMICO FARMACÉUTICO, TRABAJADOR SOCIAL, KINESIÓLOGO, PODÓLOGA, ODONTÓLOGO", "plazo": "ej. MARZO 2027", "motivo": "string breve" }
+  ],
+  "gestionCaso": { "requiere": false, "motivo": "justificación breve", "responsable": "", "duracion": "" },
+  "seguimientoTelefonico": { "requiere": false, "motivo": "", "responsable": "", "duracion": "" },
+  "examenesSugeridos": ["examen 1", "examen 2"],
+  "indicacionesPaciente": ["consejo práctico en lenguaje claro 1", "consejo 2", "consejo 3"],
+  "signosAlarma": ["signo 1", "signo 2", "signo 3"]
+}
+
+Reglas:
+- Máximo 3 objetivos específicos SMART, MUY realistas y factibles para la rutina laboral/familiar del usuario.
+- Evalúa explícitamente el tratamiento farmacológico y fitoterapia que trae el paciente frente a sus exámenes (HbA1c, LDL, TG, VFG, PA, IMC) y guías vigentes.
+
+DATOS CLÍNICOS ANONIMIZADOS:
+- Edad/Sexo: ${d.age || 'ND'} años, ${d.sex} | Categoría: ${d.gLevel} | RCV: ${d.rcv}
+- Diagnósticos: ${d.c5Morbidos || d.dxHipotesis || 'ND'} | Salud Mental: ${d.c5Sm || 'ND'}
+- Motivo principal: ${d.c2Motivo || 'ND'} | Principal preocupación: ${d.c3Necesidad || 'ND'}
+- Signos vitales: PA ${d.sv.ps || '?'}/${d.sv.pd || '?'} mmHg, FC ${d.sv.pulso || '?'}, IMC ${d.sv.imc || '?'} (${d.sv.dni || '?'}), CC ${d.sv.cc || '?'} cm
+- Exámenes: HbA1c ${d.lab.hba1c || 'ND'}, LDL ${d.lab.ldl || 'ND'}, TG ${d.lab.tg || 'ND'}, Crea ${d.lab.crea || 'ND'}, VFG ${d.lab.vfg || 'ND'}, RAC ${d.lab.rac || 'ND'}, Otros: ${d.lab.otros || 'ND'}
+- Fármacos vigentes que trae el paciente: ${d.c6Meds || 'ND'}
+- Adherencia: Stock=${d.c6Stock || 'ND'}, Olvidos=${d.c6Olvidos || 'ND'}, Estrategia=${d.c6Estrategia || 'ND'}, Fitoterapia=${d.c6Fito || 'ND'}
+- SIFE: S=${d.c7S || 'ND'} | I=${d.c7I || 'ND'} | F=${d.c7F || 'ND'} | E=${d.c7E || 'ND'}
+- Red familiar: ${d.c8Fam || 'ND'} | Social/DSS: ${d.c9Soc || 'ND'}
+- Hábitos: Tabaco=${d.c10Tabaco}, Alcohol=${d.c10Oh}, Act. Física=${d.c10Af}, Alimentación/Fisiol=${d.c10Fisio}`;
+    }
+
+    function generateLocalPlan(d) {
+      const txt = `${d.c5Morbidos} ${d.dxHipotesis} ${d.c5Sm}`.toLowerCase();
+      const meds = d.c6Meds.toLowerCase();
+      const fito = d.c6Fito.toLowerCase();
+      const alertas = [];
+      const revisiones = [];
+      const derivs = [];
+      const examenes = [];
+      const smart = [];
+      const objGen = [];
+      const compUser = [];
+
+      const hasDM = txt.includes('diabet') || txt.includes('dm');
+      const hasHTA = txt.includes('hipert') || txt.includes('hta');
+      const hasSM = txt.includes('adaptat') || txt.includes('depres') || txt.includes('ansied');
+      const ldlNum = parseFloat(String(d.lab.ldl).replace(',', '.'));
+      const hba1cNum = parseFloat(String(d.lab.hba1c).replace(',', '.'));
+
+      if (d.sv.ps >= 140 || d.sv.pd >= 90) {
+        alertas.push(`PA elevada (${d.sv.ps}/${d.sv.pd} mmHg): realizar perfil de PA seriado y revisar adherencia y sodio antes de escalar dosis.`);
+      }
+      if (d.rcv === 'ALTO' && !isNaN(ldlNum) && ldlNum >= 70) {
+        alertas.push(`LDL ${ldlNum} mg/dL fuera de meta para RCV ALTO (<70 mg/dL en MINSAL/ESC): verificar adherencia a estatina de alta intensidad (ej. Atorvastatina 40 mg/noche) y plan nutricional.`);
+        revisiones.push({
+          area: 'Dislipidemia y RCV Alto',
+          guia: 'MINSAL PSCV / ESC 2024',
+          sugerencia: 'En pacientes con DM2 y RCV Alto, la meta de LDL es <70 mg/dL (y reducción ≥50% del basal). Validar adherencia a Atorvastatina nocturna y reevaluar perfil lipídico en 3 meses.'
+        });
+      }
+      if (hasDM) {
+        revisiones.push({
+          area: 'Diabetes Mellitus Tipo 2',
+          guia: 'MINSAL GES DM2 / ADA 2025',
+          sugerencia: (!isNaN(hba1cNum) && hba1cNum < 7)
+            ? `HbA1c en meta (${hba1cNum}%): mantener Metformina XR, vigilar tolerancia GI/vitamina B12 periódica y sostener medidas no farmacológicas (alimentación + ejercicio + control pie diabético y fondo de ojo anual).`
+            : `HbA1c fuera de meta (${d.lab.hba1c || 'pendiente'}): reforzar adherencia farmacológica, ordenamiento alimentario y evaluar ajuste terapéutico médico si persiste >7%.`
+        });
+        examenes.push('HbA1c y perfil lipídico de control en 3 meses', 'VFG y RAC anual (tamizaje ERC en DM2)', 'Evaluación anual de pie diabético y fondo de ojo vigente');
+      }
+      if (hasHTA) {
+        revisiones.push({
+          area: 'Hipertensión Arterial',
+          guia: 'MINSAL GES HTA',
+          sugerencia: 'Mantener meta <140/90 mmHg (o <130/80 si bien tolerado en RCV alto), vigilar adherencia y función renal/ELP anual.'
+        });
+      }
+      if (hasSM) {
+        revisiones.push({
+          area: 'Salud Mental (Ánimo / Adaptación)',
+          guia: 'MINSAL Depresión / ECICEP',
+          sugerencia: meds.includes('sertralina')
+            ? 'En tratamiento con Sertralina: evaluar respuesta clínica, adherencia, efectos adversos y continuidad con Psicología para estrategias de afrontamiento.'
+            : 'Coordinar evaluación con Psicólogo para acompañamiento emocional y manejo del estrés vinculado a enfermedad crónica.'
+        });
+        derivs.push({ prof: 'PSICÓLOGO', plazo: monthYearES(90), motivo: 'Acompañamiento emocional y manejo de trastorno adaptativo / afrontamiento de condición crónica' });
+      }
+      if (fito.includes('san juan')) {
+        alertas.push('Interacción crítica: Hierba de San Juan con Sertralina/estatinas/antihipertensivos (riesgo de síndrome serotoninérgico y pérdida de eficacia). Sugerir suspensión.');
+      }
+      if (fito.includes('diurét') || fito.includes('cola de caballo')) {
+        alertas.push('Precaución fitoterapia: infusiones diuréticas pueden potenciar deshidratación o hipotensión junto a fármacos cardiovasculares.');
+      }
+
+      // Alimentación & Obesidad
+      if (d.sv.imc >= 25 || hasDM || d.c10Fisio.toLowerCase().includes('irregular')) {
+        objGen.push('Objetivo 1 (Alimentación): Mejorar la organización de las comidas y prevenir un mayor aumento de peso mediante la mantención de horarios regulares y reducción de alimentos procesados.');
+        smart.push({ texto: 'Ordenar horarios de alimentación (3 comidas + 2 colaciones diarias) evitando ayunos prolongados y reduciendo pan, azúcar y ultraprocesados, con evaluación en control nutricional', plazo: '1 a 3 meses' });
+        compUser.push('- Realizar 3 comidas + 2 colaciones diarias en horarios regulares evitando ayunos prolongados, disminuyendo progresivamente pan, azúcar, frituras, embutidos, ultraprocesados y sal, asistiendo a control con Nutricionista.');
+        derivs.push({ prof: 'NUTRICIONISTA', plazo: monthYearES(90), motivo: 'Ordenamiento alimentario realista para control metabólico y manejo de peso' });
+      }
+
+      // Adherencia
+      const lowAdh = d.c6Olvidos.includes('1-2') || d.c6Olvidos.includes('3') || d.c6Olvidos.includes('RAM');
+      objGen.push(`Objetivo ${objGen.length + 1} (Adherencia): ${lowAdh ? 'Fortalecer la adherencia farmacológica eliminando olvidos semanales mediante apoyo estructurado.' : 'Mantener una adherencia farmacológica del 100% al esquema diario indicado.'}`);
+      smart.push({ texto: lowAdh ? 'Utilizar pastillero semanal y alarma diaria para lograr 0 olvidos por semana, indagando tolerancia/RAM en el siguiente control integral' : 'Cumplir diariamente con el esquema farmacológico indicado sin modificar dosis por cuenta propia, indagando tolerancia/RAM en el siguiente control integral', plazo: '3 meses' });
+      compUser.push('- Tomar diariamente sus fármacos indicados sin modificar dosis por cuenta propia y avisar ante cualquier malestar.');
+      if (lowAdh) {
+        alertas.push(`Riesgo de adherencia subóptima (${d.c6Olvidos}): priorizar pastillero/alarma y apoyo de Químico Farmacéutico.`);
+        derivs.push({ prof: 'QUÍMICO FARMACÉUTICO', plazo: monthYearES(30), motivo: 'Conciliación farmacoterapéutica y apoyo en adherencia' });
+      }
+
+      // Actividad física
+      if (!d.c10Af || d.c10Af.includes('NO REALIZA') || d.c10Af.includes('IRREGULAR')) {
+        objGen.push(`Objetivo ${objGen.length + 1} (Actividad física): Aumentar progresivamente la actividad física semanal según tolerancia física y disponibilidad laboral.`);
+        smart.push({ texto: 'Incorporar actividad física segura comenzando con 15 minutos de caminata suave (o caminadora en el hogar), 3 veces por semana, aumentando progresivamente según tolerancia', plazo: '1 a 3 meses' });
+        compUser.push('- Iniciar caminatas suaves de 15 minutos al menos 3 días por semana según tolerancia, con calzado seguro y espacios despejados, aumentando progresivamente.');
+      }
+
+      // Seguimiento integral estándar (Enfermera + Médico)
+      derivs.push({ prof: 'ENFERMERA', plazo: monthYearES(180), motivo: 'Control de programa cardiovascular, pie diabético y seguimiento de metas ECICEP' });
+      derivs.push({ prof: 'MÉDICO', plazo: monthYearES(270), motivo: 'Control médico integral con exámenes de seguimiento (HbA1c, perfil lipídico, VFG/RAC)' });
+
+      const needGC = d.gLevel === 'G3' || lowAdh;
+      return {
+        source: 'Motor Clínico Local (Guías MINSAL / GES / ECICEP 2026)',
+        resumenClinico: `Usuario/a ${d.age ? `${d.age} años` : ''} (${d.gLevel}, RCV ${d.rcv}) con ${d.c5Morbidos || 'condición crónica en seguimiento'}. Prioridad: "${d.c3Necesidad || 'control metabólico'}". Plan estructurado en 3 ejes realistas: alimentación, adherencia y actividad física progresiva.`,
+        alertasSeguridad: alertas.length ? alertas : ['Sin alertas críticas agudas; mantener metas de control metabólico, adherencia y tamizaje anual de complicaciones.'],
+        revisionIndicaciones: revisiones.length ? revisiones : [{ area: 'ECICEP Integral', guia: 'Orientación Técnica ECICEP MINSAL', sugerencia: 'Mantener seguimiento consensuado multidisciplinario y revisión periódica de vigencia de exámenes.' }],
+        requerimientoUsuario: 'Requiere apoyo práctico para ordenar su alimentación, mantener adherencia farmacológica e iniciar de forma segura actividad física progresiva.',
+        compromisoUsuario: `El usuario se compromete a participar activamente en su proceso de cuidado integral bajo la estrategia ECICEP, manteniendo:\n${compUser.join('\n')}`,
+        compromisoEquipo: `Brindar información clara, basada en evidencia y libre de alarmismo sobre sus diagnósticos, control metabólico y manejo de RCV.\nAcompañar el ordenamiento alimentario y el plan de actividad física progresiva de forma realista y factible dentro de su jornada laboral y red familiar.\n- Gestionar las derivaciones pertinentes (${derivs.slice(0, 4).map((x) => x.prof.toLowerCase()).join(', ')}).`,
+        objetivoGeneral: objGen.slice(0, 3).join('\n'),
+        objetivosEspecificos: smart.slice(0, 3),
+        derivacionesSugeridas: derivs.slice(0, 4),
+        gestionCaso: {
+          requiere: needGC,
+          motivo: needGC ? 'Alto riesgo / necesidad de coordinación estrecha y refuerzo de adherencia' : 'Cuenta con red de apoyo familiar suficiente y buena adherencia al tratamiento farmacológico; lo no farmacológico se evaluará en control nutricional.',
+          responsable: needGC ? 'Enfermera gestora de sector' : '',
+          duracion: needGC ? '3 meses' : ''
+        },
+        seguimientoTelefonico: {
+          requiere: lowAdh || d.gLevel === 'G3',
+          motivo: (lowAdh || d.gLevel === 'G3') ? 'Verificar adherencia a indicaciones y tolerancia farmacológica' : '',
+          responsable: (lowAdh || d.gLevel === 'G3') ? 'TENS / Enfermera de sector' : '',
+          duracion: (lowAdh || d.gLevel === 'G3') ? '1 llamado en 15 días' : ''
+        },
+        examenesSugeridos: examenes.length ? examenes : ['Control de exámenes metabólicos y función renal según vigencia anual'],
+        indicacionesPaciente: [
+          'Mantenga 3 comidas principales y 2 colaciones en horarios estables, evitando saltarse comidas.',
+          'Inicie con caminatas suaves de 15 minutos, 3 veces por semana, usando calzado cómodo y cerrado.',
+          'Tome sus medicamentos todos los días en el horario indicado y no suspenda sin consultar a su equipo.'
+        ],
+        signosAlarma: [
+          'Dolor opresivo en el pecho, falta de aire brusca o desmayo',
+          'Sudoración fría, temblores, mareo intenso o confusión (posible baja de azúcar)',
+          'Heridas, ampollas o enrojecimiento en los pies que no mejoran'
+        ]
+      };
+    }
+
+    async function callGemini(d) {
+      const { mode, apiKey, model, grounding } = state.config;
+      if (mode === 'local' || (mode === 'direct' && !apiKey.trim())) {
+        return generateLocalPlan(d);
+      }
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: buildAnonymizedPrompt(d) }] }],
+        generationConfig: {
+          temperature: 0.25,
+          responseMimeType: grounding === 'on' ? undefined : 'application/json'
+        }
+      };
+      if (grounding === 'on') payload.tools = [{ google_search: {} }];
+
+      let raw = null;
+      if (mode === 'proxy') {
+        const resp = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, payload })
+        });
+        if (!resp.ok) throw new Error(`Proxy HTTP ${resp.status}`);
+        raw = await resp.json();
+      } else {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) {
+          const t = await resp.text().catch(() => '');
+          throw new Error(`Gemini HTTP ${resp.status}: ${t.slice(0, 120)}`);
+        }
+        raw = await resp.json();
+      }
+
+      const cand = raw?.candidates?.[0];
+      const text = cand?.content?.parts?.map((p) => p.text || '').join('\n') || '';
+      const chunks = cand?.groundingMetadata?.groundingChunks || [];
+      const links = chunks.filter((c) => c.web?.uri).map((c) => ({ title: c.web.title || c.web.uri, uri: c.web.uri })).slice(0, 5);
+
+      const m = text.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('Respuesta sin JSON estructurado.');
+      const parsed = JSON.parse(m[0]);
+      parsed.source = `Gemini (${model}${grounding === 'on' ? ' + Google Search Guías' : ''})`;
+      parsed.groundingLinks = links;
+      return parsed;
+    }
+
+    function renderAiPlan(plan) {
+      state.lastAiPlan = plan;
+      $('ai-empty-state').classList.add('hidden');
+      const box = $('ai-results');
+      box.classList.remove('hidden');
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+          <span class="px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(plan.source)}</span>
+          <button id="btn-apply-plan" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+            Aplicar Plan a Ficha CESFAM →
+          </button>
+        </div>
+
+        <p class="leading-relaxed">${esc(plan.resumenClinico)}</p>
+
+        ${plan.alertasSeguridad?.length ? `
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <p class="font-semibold text-[var(--warning)]">Alertas clínicas y metas terapéuticas</p>
+            <ul class="space-y-1">${plan.alertasSeguridad.map((a) => `<li class="flex gap-1.5"><span class="text-[var(--warning)] font-bold">!</span><span>${esc(a)}</span></li>`).join('')}</ul>
+          </div>
+        ` : ''}
+
+        <div class="space-y-1.5">
+          <p class="font-semibold">Revisión de indicaciones vigentes según guías</p>
+          ${(plan.revisionIndicaciones || []).map((r) => `
+            <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+              <div class="flex flex-wrap justify-between gap-1">
+                <span class="font-semibold">${esc(r.area)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(r.guia)}</span>
+              </div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">${esc(r.sugerencia)}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="font-semibold">Objetivos Específicos SMART propuestos</p>
+          ${(plan.objetivosEspecificos || []).map((g, i) => `
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <p class="font-medium">Objetivo ${i + 1}: ${esc(g.texto)}</p>
+              <p class="text-[var(--muted-foreground)]">Plazo: ${esc(g.plazo)}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        ${plan.examenesSugeridos?.length ? `
+          <div class="space-y-1">
+            <p class="font-semibold">Exámenes / controles sugeridos</p>
+            <ul class="list-disc pl-4 space-y-0.5 text-[var(--muted-foreground)]">${plan.examenesSugeridos.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+
+        ${plan.groundingLinks?.length ? `
+          <div class="pt-2 border-t border-[var(--card-border)]">
+            <p class="font-semibold mb-1">Fuentes de guías consultadas</p>
+            <ul class="space-y-0.5">${plan.groundingLinks.map((l) => `<li><a href="${esc(l.uri)}" target="_blank" rel="noopener" class="text-[var(--link)] hover:underline break-all">${esc(l.title)}</a></li>`).join('')}</ul>
+          </div>
+        ` : ''}
+      `;
+
+      $('btn-apply-plan').addEventListener('click', () => applyPlanToForm(plan));
+      updateAll();
+    }
+
+    function applyPlanToForm(plan) {
+      if (plan.requerimientoUsuario) $('pi-requerimiento').value = plan.requerimientoUsuario;
+      if (plan.compromisoUsuario) $('pi-comp-usuario').value = plan.compromisoUsuario;
+      if (plan.compromisoEquipo) $('pi-comp-equipo').value = plan.compromisoEquipo;
+      if (plan.objetivoGeneral) $('pi-obj-general').value = plan.objetivoGeneral;
+      if (plan.objetivosEspecificos?.length) {
+        state.smartGoals = plan.objetivosEspecificos.slice(0, 3).map((g) => ({
+          texto: g.texto || '',
+          plazo: g.plazo || '3 meses',
+          confianza: 8
+        }));
+        renderSmartGoals();
+      }
+      if (plan.derivacionesSugeridas?.length) {
+        $('c16-none').checked = false;
+        $('deriv-container').classList.remove('hidden');
+        state.derivations = plan.derivacionesSugeridas.map((x) => ({
+          prof: CATALOGS.profesionales.includes(x.prof) ? x.prof : 'ENFERMERA',
+          plazo: x.plazo || monthYearES(90),
+          motivo: x.motivo || 'Control de programa'
+        }));
+        renderDerivations();
+      }
+      if (plan.gestionCaso) {
+        $('c18-status').value = plan.gestionCaso.requiere ? 'si' : 'no';
+        $('c18-extra').classList.toggle('hidden', !plan.gestionCaso.requiere);
+        $('c18-motivo').value = plan.gestionCaso.motivo || '';
+        $('c18-resp').value = plan.gestionCaso.responsable || '';
+        $('c18-dur').value = plan.gestionCaso.duracion || '';
+      }
+      if (plan.seguimientoTelefonico) {
+        $('c19-status').value = plan.seguimientoTelefonico.requiere ? 'si' : 'no';
+        $('c19-extra').classList.toggle('hidden', !plan.seguimientoTelefonico.requiere);
+        $('c19-motivo').value = plan.seguimientoTelefonico.motivo || '';
+        $('c19-resp').value = plan.seguimientoTelefonico.responsable || '';
+        $('c19-dur').value = plan.seguimientoTelefonico.duracion || '';
+      }
+      updateAll();
+      switchRightTab('doc');
+      toast('Plan aplicado a los 5 recuadros CESFAM · Listo para copiar');
+    }
+
+    // =========================================================================
+    // DEMO CASE (ANONYMIZED CLINICAL PATTERN INSPIRED BY OFFICIAL TEMPLATE)
+    // =========================================================================
+    function loadDemoCase() {
+      clearForm(false);
+      $('f-fecha-ingreso').value = todayISO(0);
+      $('pt-age').value = '61';
+      $('pt-sex').value = 'Masculino';
+      $('f-rcv').value = 'ALTO';
+      state.gLevel = 'G2';
+      renderGLevel();
+
+      ['DIABETES MELLITUS TIPO 2', 'TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO', 'OBESIDAD'].forEach((c) => state.selectedConditions.add(c));
+      document.querySelectorAll('#cond-chips button').forEach((b) => b.classList.toggle('chip-active', state.selectedConditions.has(b.textContent)));
+
+      $('sv-ps').value = '112';
+      $('sv-pd').value = '65';
+      $('sv-cc').value = '100';
+      $('sv-peso').value = '71';
+      $('sv-talla').value = '148';
+      $('sv-pulso').value = '72';
+      $('c11-ras-check').checked = true;
+
+      $('c2-motivo').value = 'ACUDE A CONTROL INTEGRAL ECICEP Y REVISIÓN DE EXÁMENES METABÓLICOS Y RENALES.';
+      $('c3-necesidad').value = 'MANTENER SU DIABETES CONTROLADA Y ORDENAR SU ALIMENTACIÓN.';
+      $('c5-morbidos').value = 'DIABETES MELLITUS TIPO 2, TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO, OBESIDAD LEVE';
+      $('c5-sm').value = 'TRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO EN TRATAMIENTO CON SERTRALINA';
+      $('c5-fam').value = 'SIN ANTECEDENTES FAMILIARES DE ERC EN PRIMER GRADO.';
+      $('c5-qx').value = 'NIEGA CIRUGÍAS PREVIAS. SIN HOSPITALIZACIONES EN EL ÚLTIMO AÑO.';
+      $('c5-inm').value = 'INFLUENZA';
+
+      $('c6-meds').value = `SERTRALINA CM 50 MG 0,5 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL\nMETFORMINA 1000 MG CM XR 1 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL PREALMUERZO\nATORVASTATINA 20 MG 2 UD C/ 24 HORAS POR 30 DIAS **VÍA ORAL EN LA NOCHE`;
+      $('c6-stock').value = 'SÍ, STOCK COMPLETO AL DÍA';
+      $('c6-olvidos').value = '0 DÍAS/SEMANA (BUENA ADHERENCIA)';
+      $('c6-estrategia').value = 'ASOCIADO A COMIDAS Y APOYO FAMILIAR';
+      $('c6-fito').value = 'NO UTILIZA TERAPIAS COMPLEMENTARIAS NI FITOTERAPIA.';
+
+      $('c7-s').value = 'SE OBSERVA PREOCUPADO RESPECTO A QUÉ HACER SI SE DESCOMPENSA SU DIABETES.';
+      $('c7-i').value = 'CONSIDERA QUE SUS HORARIOS IRREGULARES DE COMIDA DIFICULTAN EL CONTROL DEL PESO Y AZÚCAR.';
+      $('c7-f').value = 'AUTOVALENTE EN ACTIVIDADES DIARIAS Y LABORALES; REFIERE SEDENTARISMO.';
+      $('c7-e').value = 'ESPERA RECIBIR GUÍA PRÁCTICA PARA ORDENAR SU ALIMENTACIÓN E INICIAR EJERCICIO SEGURO.';
+
+      $('c8-fam').value = 'VIVE CON SU ESPOSA Y DOS HIJOS. CUENTA CON RED DE APOYO FAMILIAR (INCLUYENDO HERMANOS) DISPONIBLE PARA ACOMPAÑARLO EN ACTIVIDADES SUAVES Y SOPORTE GENERAL.';
+      $('c9-soc').value = 'ACTIVO LABORALMENTE, VIVIENDA CON SERVICIOS BÁSICOS, SIN BARRERAS DE ACCESO A CONTROLES. PARTICIPACIÓN SOCIAL: NO.';
+
+      $('c10-tabaco').value = 'NO';
+      $('c10-oh').value = 'OCASIONAL (1 A 2 UNIDADES DE CERVEZA O VINO). AUDIT 02 PUNTOS';
+      $('c10-af-sel').value = 'NO REALIZA ACTUALMENTE (SEDENTARIO, 0 MIN/SEM)';
+      $('c10-af-det').value = 'DISPONE DE CAMINADORA EN EL HOGAR';
+      $('c10-fisio').value = 'DEPOSICIONES DIARIAS SIN DIFICULTAD; APETITO Y HORARIOS IRREGULARES DE ALIMENTACIÓN.';
+
+      $('lab-hba1c').value = '6.7%';
+      $('lab-ldl').value = '129.6';
+      $('lab-tg').value = '153.8';
+      $('lab-crea').value = '0.71';
+      $('lab-vfg').value = '112.8';
+      $('lab-rac').value = '<30 mg/g';
+      $('f-examenes').value = 'CT 199 · HDL 38.6 · ECG NORMAL · FONDO DE OJO REALIZADO EN EXTRASISTEMA ANEXADO.';
+
+      $('dx-hipotesis').value = 'DIABETES MELLITUS TIPO 2\nTRASTORNO ADAPTATIVO CON ÁNIMO DEPRESIVO';
+      $('dx-ges').value = 'DIABETES MELLITUS TIPO 2 — TRATAMIENTO GES\nTRASTORNO ADAPTATIVO C/ ÁNIMO DEPRESIVO';
+
+      updateAll();
+      toast('Caso demo cargado · Pulsa "Generar Plan IA" para completar los 5 recuadros del CESFAM');
+    }
+
+    function clearForm(showToast = true) {
+      state.selectedConditions.clear();
+      state.gLevel = 'G2';
+      state.smartGoals = [{ texto: '', plazo: '1 mes', confianza: 8 }];
+      state.derivations = [];
+      state.lastAiPlan = null;
+
+      document.querySelectorAll('#panel-form input[type="text"], #panel-form input[type="number"], #panel-form textarea').forEach((el) => {
+        if (!['c1-text', 'f-actividad', 'c5-alergias', 'c5-inm', 'f-sintomas', 'c10-tabaco', 'ef-general', 'ef-cardio', 'ef-abdo', 'ef-eeii', 'f-accion'].includes(el.id)) {
+          el.value = '';
+        }
+      });
+      $('f-fecha-ingreso').value = todayISO(0);
+      $('c6-stock').value = '';
+      $('c6-olvidos').value = '';
+      $('c6-estrategia').value = '';
+      $('c10-af-sel').value = '';
+      $('c18-status').value = 'no';
+      $('c19-status').value = 'no';
+      $('c18-extra').classList.add('hidden');
+      $('c19-extra').classList.add('hidden');
+      $('c16-none').checked = false;
+      $('deriv-container').classList.remove('hidden');
+      document.querySelectorAll('#cond-chips button').forEach((b) => b.classList.remove('chip-active'));
+
+      renderGLevel();
+      renderSmartGoals();
+      renderDerivations();
+      $('ai-results').classList.add('hidden');
+      $('ai-empty-state').classList.remove('hidden');
+      resetTimer();
+      updateAll();
+      if (showToast) toast('Ficha lista para nuevo paciente');
+    }
+
+    // =========================================================================
+    // TIMER, TABS & MODALS
+    // =========================================================================
+    function updateTimerUI() {
+      const s = state.timer.seconds;
+      $('timer-display').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} / 15:00`;
+      $('timer-display').className = `font-mono text-sm font-semibold tabular-nums leading-none ${s > 900 ? 'text-[var(--error)]' : s > 720 ? 'text-[var(--warning)]' : ''}`;
+      let p = 'Fase 1: Encuadre (0–3m)';
+      if (s >= 180 && s < 480) p = 'Fase 2: Anamnesis (3–8m)';
+      else if (s >= 480 && s < 720) p = 'Fase 3: Plan IA/SMART (8–12m)';
+      else if (s >= 720 && s <= 900) p = 'Fase 4: Copiar a CESFAM (12–15m)';
+      else if (s > 900) p = 'Tiempo excedido (>15m)';
+      $('timer-phase').textContent = p;
+    }
+
+    function toggleTimer() {
+      if (state.timer.running) {
+        clearInterval(state.timer.interval);
+        state.timer.running = false;
+        $('btn-timer-toggle').textContent = 'Reanudar';
+      } else {
+        state.timer.running = true;
+        $('btn-timer-toggle').textContent = 'Pausar';
+        state.timer.interval = setInterval(() => { state.timer.seconds += 1; updateTimerUI(); }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(state.timer.interval);
+      state.timer.running = false;
+      state.timer.seconds = 0;
+      $('btn-timer-toggle').textContent = 'Iniciar';
+      updateTimerUI();
+    }
+
+    function switchRightTab(tab) {
+      document.querySelectorAll('.rtab-btn').forEach((b) => {
+        const a = b.dataset.rtab === tab;
+        b.classList.toggle('tab-active', a);
+        b.classList.toggle('text-[var(--muted-foreground)]', !a);
+      });
+      ['plan', 'doc', 'patient', 'audit'].forEach((t) => $(`rtab-${t}`).classList.toggle('hidden', t !== tab));
+    }
+
+    function switchMobileView(view) {
+      const isForm = view === 'form';
+      $('panel-form').classList.toggle('hidden', !isForm);
+      $('panel-form').classList.add('lg:block');
+      $('panel-copilot').classList.toggle('hidden', isForm);
+      $('panel-copilot').classList.add('lg:block');
+      $('mob-tab-form').classList.toggle('tab-active', isForm);
+      $('mob-tab-form').classList.toggle('text-[var(--muted-foreground)]', !isForm);
+      $('mob-tab-copilot').classList.toggle('tab-active', !isForm);
+      $('mob-tab-copilot').classList.toggle('text-[var(--muted-foreground)]', isForm);
+    }
+
+    function refreshConfigBadge() {
+      const { mode, apiKey, model } = state.config;
+      if (mode === 'direct' && apiKey.trim()) {
+        $('gemini-dot').className = 'w-2 h-2 rounded-full bg-[var(--success)]';
+        $('gemini-status-label').textContent = `Gemini: ${model.replace('gemini-', '')}`;
+        $('gen-mode-hint').textContent = `Conectado a ${model} (${state.config.grounding === 'on' ? 'con búsqueda en guías' : 'estándar'})`;
+      } else if (mode === 'proxy') {
+        $('gemini-dot').className = 'w-2 h-2 rounded-full bg-[var(--primary)]';
+        $('gemini-status-label').textContent = 'Gemini: Proxy';
+        $('gen-mode-hint').textContent = `Servidor proxy local (${model})`;
+      } else {
+        $('gemini-dot').className = 'w-2 h-2 rounded-full bg-[var(--warning)]';
+        $('gemini-status-label').textContent = 'Gemini: Local';
+        $('gen-mode-hint').textContent = 'Sin API Key: Motor Clínico Local MINSAL';
+      }
+    }
+
+    function openConfigModal() {
+      $('cfg-mode').value = state.config.mode;
+      $('cfg-apikey').value = state.config.apiKey;
+      $('cfg-model').value = state.config.model;
+      $('cfg-grounding').value = state.config.grounding;
+      $('cfg-remember').checked = state.config.remember;
+      $('cfg-direct-fields').classList.toggle('hidden', state.config.mode !== 'direct');
+      $('config-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // WIRE EVENTS
+    // =========================================================================
+    initUI();
+    renderSmartGoals();
+    renderDerivations();
+    refreshConfigBadge();
+    updateTimerUI();
+    updateAll();
+
+    $('panel-form').addEventListener('input', updateAll);
+    $('panel-form').addEventListener('change', updateAll);
+
+    $('btn-fill-ant-neg').addEventListener('click', () => {
+      if (!$('c5-sm').value.trim()) $('c5-sm').value = 'SIN ANTECEDENTES DE SALUD MENTAL';
+      if (!$('c5-fam').value.trim()) $('c5-fam').value = 'SIN ANTECEDENTES FAMILIARES DE RELEVANCIA';
+      if (!$('c5-qx').value.trim()) $('c5-qx').value = 'NIEGA CIRUGÍAS PREVIAS. SIN HOSPITALIZACIONES EN EL ÚLTIMO AÑO.';
+      updateAll();
+    });
+
+    $('btn-add-smart').addEventListener('click', () => {
+      if (state.smartGoals.length < 3) {
+        state.smartGoals.push({ texto: '', plazo: '3 meses', confianza: 8 });
+        renderSmartGoals();
+        updateAll();
+      }
+    });
+
+    $('btn-add-deriv').addEventListener('click', () => {
+      state.derivations.push({ prof: 'NUTRICIONISTA', plazo: monthYearES(90), motivo: '' });
+      renderDerivations();
+      updateAll();
+    });
+
+    $('c16-none').addEventListener('change', (e) => {
+      $('deriv-container').classList.toggle('hidden', e.target.checked);
+      updateAll();
+    });
+    $('c18-status').addEventListener('change', (e) => {
+      $('c18-extra').classList.toggle('hidden', e.target.value !== 'si');
+      updateAll();
+    });
+    $('c19-status').addEventListener('change', (e) => {
+      $('c19-extra').classList.toggle('hidden', e.target.value !== 'si');
+      updateAll();
+    });
+
+    $('btn-timer-toggle').addEventListener('click', toggleTimer);
+    $('btn-timer-reset').addEventListener('click', resetTimer);
+    $('btn-demo').addEventListener('click', loadDemoCase);
+    $('btn-clear').addEventListener('click', () => clearForm(true));
+    $('btn-config').addEventListener('click', openConfigModal);
+    $('btn-open-config-inline').addEventListener('click', openConfigModal);
+    $('btn-jump-audit').addEventListener('click', () => { switchMobileView('copilot'); switchRightTab('audit'); });
+
+    $('mob-tab-form').addEventListener('click', () => switchMobileView('form'));
+    $('mob-tab-copilot').addEventListener('click', () => switchMobileView('copilot'));
+    document.querySelectorAll('.rtab-btn').forEach((b) => b.addEventListener('click', () => switchRightTab(b.dataset.rtab)));
+
+    // Full document modal
+    const openFullDoc = () => { updateAll(); $('fulldoc-modal').classList.remove('hidden'); };
+    $('btn-open-fulldoc').addEventListener('click', openFullDoc);
+    $('btn-expand-doc').addEventListener('click', openFullDoc);
+    $('btn-close-fulldoc').addEventListener('click', () => $('fulldoc-modal').classList.add('hidden'));
+    $('btn-modal-print').addEventListener('click', () => window.print());
+
+    const copyEntireDoc = () => {
+      const d = collectData();
+      const secs = buildCesfamSections(d);
+      copyText(buildCompletePlainDocument(d, secs), 'Documento CESFAM completo copiado');
+    };
+    $('btn-copy-all-doc').addEventListener('click', copyEntireDoc);
+    $('btn-modal-copy-all').addEventListener('click', copyEntireDoc);
+
+    $('btn-download-txt').addEventListener('click', () => {
+      const d = collectData();
+      const txt = buildCompletePlainDocument(d, buildCesfamSections(d));
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Registro_Atencion_ECICEP_${todayISO(0)}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('btn-copy-patient').addEventListener('click', () => copyText($('patient-handout').innerText, 'Hoja del paciente copiada'));
+    $('btn-print-patient').addEventListener('click', () => window.print());
+
+    // Config modal
+    $('cfg-mode').addEventListener('change', (e) => $('cfg-direct-fields').classList.toggle('hidden', e.target.value !== 'direct'));
+    $('btn-close-config').addEventListener('click', () => $('config-modal').classList.add('hidden'));
+    $('btn-cancel-config').addEventListener('click', () => $('config-modal').classList.add('hidden'));
+    $('btn-save-config').addEventListener('click', () => {
+      state.config.mode = $('cfg-mode').value;
+      state.config.apiKey = $('cfg-apikey').value.trim();
+      state.config.model = $('cfg-model').value;
+      state.config.grounding = $('cfg-grounding').value;
+      state.config.remember = $('cfg-remember').checked;
+      try {
+        localStorage.setItem('ecicep_gemini_cfg', JSON.stringify(state.config.remember ? state.config : { ...state.config, apiKey: '' }));
+      } catch (_) {}
+      refreshConfigBadge();
+      $('config-modal').classList.add('hidden');
+      toast('Configuración guardada');
+    });
+
+    // Generate AI Plan
+    $('btn-generate').addEventListener('click', async () => {
+      const btn = $('btn-generate');
+      btn.disabled = true;
+      $('gen-spinner').classList.remove('hidden');
+      $('gen-btn-label').textContent = 'Generando plan según guías...';
+      const d = collectData();
+      try {
+        const plan = await callGemini(d);
+        renderAiPlan(plan);
+        switchMobileView('copilot');
+        switchRightTab('plan');
+        toast('Plan IA generado · Pulsa "Aplicar Plan a Ficha CESFAM"');
+      } catch (err) {
+        const fb = generateLocalPlan(d);
+        fb.source = `Motor Local (fallback: ${err.message.slice(0, 55)})`;
+        renderAiPlan(fb);
+        switchMobileView('copilot');
+        switchRightTab('plan');
+        toast('Sin acceso directo a Gemini; se aplicó Motor Local MINSAL');
+      } finally {
+        btn.disabled = false;
+        $('gen-spinner').classList.add('hidden');
+        $('gen-btn-label').textContent = 'Generar Plan IA y Revisión de Guías';
+      }
+    });
+  </script>
+</body>
+</html>
